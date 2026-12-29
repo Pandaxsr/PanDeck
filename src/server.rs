@@ -1,0 +1,421 @@
+//! HTTP sunucusu: arayüz dosyaları, cihazların kullandığı API ve yalnızca bu bilgisayardan açılan bilgi sayfası.
+use crate::Lock;
+use crate::config::{sha, text, Action, Button, Deck, Store};
+use crate::http::{self, Reply, Request};
+use crate::pair::Pairing;
+use crate::todo::Todo;
+use crate::{apps, front, jog, keys, look, mic, mixer, obs, output, pages, pc, power, setup, share, song, steps, weather, widget};
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::net::{IpAddr, Ipv4Addr, TcpListener};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex};
+
+const FILES: &[(&str, &str, &[u8])] = &[
+    ("/", "text/html; charset=utf-8", include_bytes!("../web/index.html")),
+    ("/app.js", "application/javascript; charset=utf-8", include_bytes!("../web/app.js")),
+    ("/edit.js", "application/javascript; charset=utf-8", include_bytes!("../web/edit.js")),
+    ("/pc.js", "application/javascript; charset=utf-8", include_bytes!("../web/pc.js")),
+    ("/jog.js", "application/javascript; charset=utf-8", include_bytes!("../web/jog.js")),
+    ("/widgets.js", "application/javascript; charset=utf-8", include_bytes!("../web/widgets.js")),
+    ("/setup.js", "application/javascript; charset=utf-8", include_bytes!("../web/setup.js")),
+    ("/mixer.js", "application/javascript; charset=utf-8", include_bytes!("../web/mixer.js")),
+    ("/style.css", "text/css; charset=utf-8", include_bytes!("../web/style.css")),
+    ("/reaktor.svg", "image/svg+xml", include_bytes!("../web/reaktor.svg")),
+    ("/popart.svg", "image/svg+xml", include_bytes!("../web/popart.svg")),
+    ("/ag.svg", "image/svg+xml", include_bytes!("../web/ag.svg")),
+    ("/zen-deck.jpg", "image/jpeg", include_bytes!("../web/zen-deck.jpg")),
+    ("/zen-mix.jpg", "image/jpeg", include_bytes!("../web/zen-mix.jpg")),
+    ("/zen-pc.jpg", "image/jpeg", include_bytes!("../web/zen-pc.jpg")),
+    ("/zen-jog.jpg", "image/jpeg", include_bytes!("../web/zen-jog.jpg")),
+    ("/zen-edit.jpg", "image/jpeg", include_bytes!("../web/zen-edit.jpg")),
+    ("/nest.svg", "image/svg+xml", include_bytes!("../web/nest.svg")),
+    ("/panda.svg", "image/svg+xml", include_bytes!("../web/panda.svg")),
+    ("/bamboo.svg", "image/svg+xml", include_bytes!("../web/bamboo.svg")),
+    ("/icon.png", "image/png", include_bytes!("../web/icon.png")),
+];
+const LOCAL_PAGE: &[u8] = include_bytes!("../web/local.html");
+const JSON: &str = "application/json; charset=utf-8";
+/// Bir hata olsa bile panele yazı içinden veya dışarıdan betik giremez.
+const STRICT: &str = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+/// Kod ekranının betiği sayfanın içindedir; bu ekran yalnızca bu bilgisayardan açılır.
+const LOCAL: &str = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+
+pub struct State {
+    pub store: Mutex<Store>,
+    pub pairing: Mutex<Pairing>,
+    pub paused: AtomicBool,
+    todo: Mutex<Todo>,
+    pub port: u16,
+    icons: Mutex<HashMap<String, Vec<u8>>>,
+    app_version: String,
+}
+
+impl State {
+    pub fn new(store: Store, pairing: Pairing) -> State {
+        let all: String = FILES.iter().map(|f| String::from_utf8_lossy(f.2)).collect::<String>() + include_str!("../web/zen.css") + include_str!("../web/heroes.css"); // tema dosyası değişince de cihazlar yenilensin
+        State { todo: Mutex::new(Todo::load(store.path.with_file_name("liste.json"))), port: store.deck.port, store: Mutex::new(store), pairing: Mutex::new(pairing), paused: AtomicBool::new(false),
+            icons: Mutex::new(HashMap::new()), app_version: sha(&all)[..12].into() }
+    }
+    fn deck(&self) -> Arc<Deck> {
+        let mut s = self.store.held();
+        s.sync();
+        s.deck.clone()
+    }
+}
+
+fn raw(kind: &'static str, body: Vec<u8>) -> Reply { Reply { status: 200, kind, cache: "no-store", policy: STRICT, body } }
+fn reply(status: u16, body: Value) -> Reply { Reply { status, ..raw(JSON, body.to_string().into_bytes()) } }
+pub fn error(status: u16, message: &str) -> Reply { reply(status, json!({ "error": message })) }
+
+/// Tailscale'in cihazlara verdiği aralık: 100.64.0.0/10. Bazı internet sağlayıcıları da kullandığı için
+/// tek başına güvenilmez; bu bilgisayarda Tailscale açık olmalı.
+fn in_tailscale_range(v: Ipv4Addr) -> bool { v.octets()[0] == 100 && (64..128).contains(&v.octets()[1]) }
+
+/// Tailscale bağlıysa bu bilgisayarın Tailscale adresi.
+fn tailscale_address() -> Option<Ipv4Addr> {
+    if_addrs::get_if_addrs().unwrap_or_default().iter().find_map(|i| match i.ip() {
+        IpAddr::V4(v) if in_tailscale_range(v) && i.name.to_lowercase().contains("tailscale") => Some(v),
+        _ => None,
+    })
+}
+
+fn is_allowed(ip: IpAddr, tailscale: impl FnOnce() -> bool) -> bool {
+    match ip {
+        IpAddr::V4(v) => v.is_loopback() || v.is_private() || (in_tailscale_range(v) && tailscale()),
+        IpAddr::V6(v) => v.is_loopback(),
+    }
+}
+
+/// Telefonların kullanabileceği adresler; ev ağında en olası olan başta.
+pub fn addresses() -> Vec<Ipv4Addr> {
+    let route = std::net::UdpSocket::bind("0.0.0.0:0").and_then(|s| { s.connect("192.168.255.254:9")?; s.local_addr() }).map(|a| a.ip()).ok();
+    let mut list: Vec<Ipv4Addr> = if_addrs::get_if_addrs().unwrap_or_default().iter()
+        .filter_map(|i| match i.ip() { IpAddr::V4(v) if v.is_private() => Some(v), _ => None }).collect();
+    list.sort_by_key(|v| (v.octets()[0] != 192, Some(IpAddr::V4(*v)) != route, v.octets()[0] == 172));
+    list.dedup();
+    list
+}
+
+fn qr_svg(data: &str) -> String {
+    let Ok(qr) = qrcodegen::QrCode::encode_text(data, qrcodegen::QrCodeEcc::Medium) else { return String::new() };
+    let mut path = String::new();
+    for y in 0..qr.size() { for x in 0..qr.size() {
+        if qr.get_module(x, y) { path += &format!("M{x},{y}h1v1h-1z"); }
+    } }
+    format!("<svg viewBox=\"-3 -3 {0} {0}\" role=\"img\" aria-label=\"Panel adresi karekodu\"><path d=\"{path}\"/></svg>", qr.size() + 6)
+}
+
+fn body(req: &Request) -> Option<Value> { serde_json::from_slice(&req.body).ok() }
+
+/// Tarayıcının adres çubuğundaki ad. Başka bir alan adı bu bilgisayara yönlendirilmişse (DNS yönlendirme saldırısı) kabul edilmez.
+fn own_host(host: &str, computer: &str) -> bool {
+    let name = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => host.split(':').next().unwrap_or(""),
+    };
+    name.parse::<IpAddr>().is_ok() || name.eq_ignore_ascii_case("localhost")
+        || !computer.is_empty() && name.get(..computer.len()).is_some_and(|n| n.eq_ignore_ascii_case(computer)) && ["", ".local"].contains(&&name[computer.len()..])
+}
+
+/// Gövde okunmadan önceki denetim: adres, başka sitelerden gelen istekler ve boyut.
+fn gate(state: &State, req: &Request) -> Result<(), Reply> {
+    let (host, origin) = (req.header("host"), req.header("origin"));
+    if !own_host(host, &std::env::var("COMPUTERNAME").unwrap_or_default()) { return Err(error(403, "Paneli bilgisayarın IP adresiyle aç")); }
+    if !origin.is_empty() && !origin.strip_prefix("http://").is_some_and(|o| o.eq_ignore_ascii_case(host)) { return Err(error(403, "Başka siteden istek kabul edilmez")); }
+    if req.length() <= 2000 { return Ok(()); }
+    if !state.pairing.held().known(req.header("x-deck-token")) { return Err(error(401, "Eşleştirme gerekli")); }
+    if req.url == "/api/save" && req.length() <= 400_000 { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
+}
+
+/// OBS tuşlarının durumu ve, cihazın açık sayfasındaysa, bilgisayar bilgileri ile ses çıkışı. Görünmeyen bilgi ölçülmez.
+fn live(deck: &Deck, page: Option<usize>) -> Value {
+    let list: Vec<(String, Map<String, Value>)> = deck.jobs().filter(|b| matches!(b.action, Action::Obs)).map(|b| (b.id.clone(), b.source.clone())).collect();
+    let mut out = obs::states(&list);
+    let (mut info, mut outputs, mut mutes, mut mics) = (vec![], vec![], vec![], vec![]);
+    for b in page.and_then(|i| deck.pages.get(i)).into_iter().flat_map(|p| &p.buttons) {
+        match &b.action { Action::Info(m) => info.push((b.id.clone(), m.clone())), Action::Output(o) => outputs.push((b.id.clone(), o.clone())), Action::Mute(p) => mutes.push((b.id.clone(), p.clone())), Action::Mic => mics.push(b.id.clone()), _ => {} }
+    }
+    if let Some(o) = out.as_object_mut() { o.extend(steps::states()); o.extend(pc::states(&info)); o.extend(output::states(&outputs)); o.extend(mixer::states(&mutes)); if !mics.is_empty() { let s = mic::state(); o.extend(mics.into_iter().map(|id| (id, s.clone()))); } }
+    out
+}
+
+/// Cihazın çizeceği tuş; basılı tutma işi de aynı alanlarla gelir.
+fn view(b: &Button) -> Value {
+    json!({
+        "audioToggle": matches!(b.action, Action::Mic | Action::Mute(_)) || (matches!(b.action, Action::Obs) && text(&b.source, "obs") == "mic"),
+        "id": b.id, "label": text(&b.source, "label"), "icon": b.source.get("icon"), "repeat": b.repeat(), "live": matches!(b.action, Action::Obs | Action::Info(_) | Action::Output(_) | Action::Mic | Action::Mute(_) | Action::Steps(_)), "jog": matches!(b.action, Action::Jog), "stream": matches!(b.action, Action::Obs) && text(&b.source, "obs") == "stream", "w": b.size().0, "h": b.size().1, "color": text(&b.source, "color"), "option": text(&b.source, "option"),
+        "widget": if let Action::Widget(w) = &b.action { Value::from(w.as_str()) } else { Value::Null }, "page": if let Action::Page = &b.action { Value::from(text(&b.source, "page")) } else { Value::Null }, "pc": if let Action::Info(m) = &b.action { Value::from(m.as_str()) } else { Value::Null },
+        "power": if let Action::Power(a) = &b.action { Value::from(a.as_str()) } else { Value::Null },
+        "problem": if let Action::Broken(w) = &b.action { Value::from(w.as_str()) } else { Value::Null }, "image": b.image(), "hold": b.hold.as_deref().map(view) })
+}
+
+/// Öndeki programa bağlı sayfa. Hiçbir sayfa bağlı değilse veya panel duraklatıldıysa programa bakılmaz.
+fn front_page(state: &State, deck: &Deck) -> String {
+    if !deck.has_auto() || state.paused.load(Ordering::Relaxed) { return String::new(); }
+    front::program().map(|p| deck.page_for(&p).to_string()).unwrap_or_default()
+}
+
+fn icon(state: &State, deck: &Deck, key: &str) -> Option<Vec<u8>> {
+    if let Some(hit) = state.icons.held().get(key) { return Some(hit.clone()); }
+    let target = deck.buttons().find(|b| b.icon_key.as_deref() == Some(key)).and_then(|b| match &b.action { Action::Open(t) => Some(t.clone()), _ => None }).or_else(|| mixer::icon_path(key))?;
+    // Windows simgeyi bazen ilk istekte vermiyor; başarısız sonuç saklanmaz ki simge kapanana kadar kayıp kalmasın.
+    let png = (0..3).find_map(|i| { if i > 0 { std::thread::sleep(std::time::Duration::from_millis(120)); } apps::icon_png(&target) })?;
+    state.icons.held().insert(key.into(), png.clone());
+    Some(png)
+}
+
+fn handle(state: &Arc<State>, req: &Request) -> Reply {
+    let url = req.url.split('?').next().unwrap_or("").to_string();
+    let page: Option<usize> = req.url.split_once("?page=").and_then(|q| q.1.parse().ok());
+    let get = req.method == "GET";
+    let post = req.method == "POST";
+
+    if get {
+        if url == "/style.css" {
+            let look = state.deck().look.from_css(req.url.split_once("?look=").map_or("", |q| q.1));
+            return raw("text/css; charset=utf-8", look.paint(include_str!("../web/style.css")).into_bytes());
+        }
+        if let Some((_, kind, data)) = FILES.iter().find(|f| f.0 == url) { return raw(kind, data.to_vec()); }
+        if let Some(key) = url.strip_prefix("/icons/").and_then(|k| k.strip_suffix(".png")) {
+            return match icon(state, &state.deck(), key) {
+                Some(body) => Reply { cache: "private, max-age=86400", ..raw("image/png", body) }, // sayfa değişince simgeler yeniden inmesin
+                None => error(404, "Bulunamadı"),
+            };
+        }
+        if let Some((kind, body)) = url.strip_prefix("/covers/").and_then(song::cover_file) { return raw(kind, body); }
+        // Kodu gösteren sayfa: yalnızca bu bilgisayardan ve doğrudan adresle (DNS yönlendirme saldırısına karşı).
+        let own = [format!("127.0.0.1:{}", state.port), format!("localhost:{}", state.port)];
+        // Kod ekranını yalnızca o sayfanın kendisi açık tutabilir: başka bir site bu başlığı izinsiz gönderemez.
+        if (url == "/yerel" || url == "/api/yerel" && req.header("x-deck-local") == "1") && req.ip.is_loopback() && own.iter().any(|h| h == req.header("host")) {
+            if url == "/yerel" { return Reply { policy: LOCAL, ..raw(FILES[0].1, LOCAL_PAGE.to_vec()) }; }
+            let list: Vec<String> = addresses().iter().map(|a| format!("http://{a}:{}", state.port)).collect();
+            let remote = tailscale_address().map(|a| format!("http://{a}:{}", state.port));
+            let mut p = state.pairing.held();
+            p.show();
+            return reply(200, json!({ "app": env!("CARGO_PKG_VERSION"), "remote": remote, "remoteQr": remote.as_deref().map(qr_svg).unwrap_or_default(), "code": p.code, "devices": p.count(), "addresses": list, "paused": state.paused.load(Ordering::Relaxed),
+                "qr": list.first().map(|a| qr_svg(a)).unwrap_or_default() }));
+        }
+    }
+    if post && url == "/api/pair" {
+        let Some(b) = body(req) else { return error(400, "Geçersiz istek") };
+        return match state.pairing.held().pair(b["code"].as_str().unwrap_or("")) {
+            Ok(token) => reply(200, json!({ "token": token })),
+            Err((status, message)) => error(status, message),
+        };
+    }
+    if !url.starts_with("/api/") { return error(404, "Bulunamadı"); }
+    if !state.pairing.held().known(req.header("x-deck-token")) { return error(401, "Eşleştirme gerekli"); }
+
+    match (get, post, url.as_str()) {
+        (true, _, "/api/ping") => {
+            let deck = state.deck();
+            reply(200, json!({ "version": deck.version, "app": state.app_version, "front": front_page(state, &deck), "states": live(&deck, page), "alerts": pc::alerts(deck.alert) }))
+        }
+        (true, _, "/api/deck") => {
+            let deck = state.deck();
+            let pages: Vec<Value> = deck.pages.iter().map(|p| json!({ "name": p.name, "columns": p.columns, "buttons": p.buttons.iter().map(view).collect::<Vec<_>>() })).collect();
+            reply(200, json!({ "canEdit": true, "look": deck.look.view(), "auto": deck.has_auto(), "front": front_page(state, &deck), "title": deck.title, "version": deck.version, "app": state.app_version, "states": live(&deck, page), "pages": pages }))
+        }
+        (_, true, "/api/press") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            let deck = state.deck();
+            let Some(b) = deck.jobs().find(|b| input["id"] == b.id.as_str()) else { return error(409, "Tuşlar değişti, yenileniyor") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "panel bilgisayarda duraklatıldı"); }
+            let result = match &b.action {
+                Action::Keys(k) => front::reachable(text(&b.source, "option")).and_then(|_| keys::send(k)),
+                Action::Open(t) => apps::open(t),
+                // Canlı yayın onaysız başlamaz ve bitmez. Cihaz neyi sorduysa o yapılır; arada durum değiştiyse tersi olmaz.
+                Action::Obs => {
+                    let to = match input["to"].as_str() { Some("ac") => Some(true), Some("kapat") => Some(false), _ => None };
+                    let stream = text(&b.source, "obs") == "stream";
+                    if stream && (input["confirm"] != true || to.is_none()) { return error(400, "Önce onay ver"); }
+                    match obs::press(&b.source, to.filter(|_| stream)) { Ok(note) => return reply(200, json!({ "ok": true, "note": note })), Err(e) => Err(e) }
+                }
+                Action::Info(_) | Action::Jog | Action::Page | Action::Widget(_) => Ok(()),
+                Action::Output(o) => output::press(o),
+                Action::Mic => mic::press(None),
+                Action::Mute(p) => mixer::press(p, None),
+                Action::Share(p) => share::press(p),
+                Action::Power(_) if input["confirm"] != true => return error(400, "Önce onay ver"),
+                Action::Power(a) => power::run(a),
+                Action::Steps(list) => {
+                    let paused = { let s = state.clone(); move || s.paused.load(Ordering::Relaxed) };
+                    match steps::press(&b.id, text(&b.source, "label"), list.clone(), paused) { Ok(run) => return reply(200, json!({ "ok": true, "run": run })), Err(e) => Err(e) }
+                }
+                Action::Wait(_) => Ok(()),
+                Action::Broken(why) => Err(why.clone()),
+            };
+            match result {
+                Ok(()) => reply(200, json!({ "ok": true })),
+                Err(e) => { crate::log(&format!("{}: {e}", text(&b.source, "label"))); error(500, &e) }
+            }
+        }
+        (true, _, "/api/pc") => {
+            let [cpu, gpu] = state.deck().alert;
+            let mut v = pc::view();
+            v["alert"] = json!({ "cpu": cpu, "gpu": gpu });
+            reply(200, v)
+        }
+        (_, true, "/api/alert") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            let mut store = state.store.held();
+            store.sync();
+            match store.save_alert(&input) {
+                Ok(()) => reply(200, json!({ "ok": true })),
+                Err(e) => error(400, &e),
+            }
+        }
+        (_, true, "/api/look") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            let mut store = state.store.held();
+            store.sync();
+            match store.save_look(&input) {
+                Ok(()) => reply(200, json!({ "version": store.deck.version, "look": store.deck.look.view() })),
+                Err(e) => error(400, &e),
+            }
+        }
+        (true, _, "/api/todo") => reply(200, state.todo.held().view()),
+        (_, true, "/api/todo") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            let mut todo = state.todo.held();
+            match todo.change(&input) { Ok(()) => reply(200, todo.view()), Err(e) => error(400, &e) }
+        }
+        (true, _, "/api/weather") => {
+            let id = req.url.split_once("?id=").map_or("", |q| q.1);
+            let deck = state.deck();
+            let place = deck.buttons().find(|b| b.id == id && matches!(&b.action, Action::Widget(w) if w == "hava")).and_then(|b| widget::place(text(&b.source, "option")));
+            match place { Some((lat, lon)) => reply(200, weather::now(lat, lon)), None => error(404, "Şehir seçilmedi") }
+        }
+        (_, true, "/api/city") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            match weather::cities(input["name"].as_str().unwrap_or("")) { Ok(v) => reply(200, json!({ "cities": v })), Err(e) => error(500, &e) }
+        }
+        (true, _, "/api/jog") => reply(200, json!({ "ready": jog::ready() })),
+        (_, true, "/api/jog") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            match jog::run(input["action"].as_str().unwrap_or(""), input["steps"].as_i64().unwrap_or(0)) {
+                Ok(()) => reply(200, json!({ "ok": true })),
+                Err(e) => error(500, &e),
+            }
+        }
+        (true, _, "/api/mixer") => match mixer::list() {
+            Ok(mut v) => {
+                v["song"] = song::now();
+                reply(200, v)
+            }
+            Err(e) => error(500, &e),
+        },
+        (_, true, "/api/mixer") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            match mixer::set(input["id"].as_str().unwrap_or(""), input["volume"].as_u64(), input["muted"].as_bool()) {
+                Ok(()) => reply(200, json!({ "ok": true })),
+                Err(e) => error(500, &e),
+            }
+        }
+        (_, true, "/api/song") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            match song::control(input["app"].as_str().unwrap_or(""), input["action"].as_str().unwrap_or("")) {
+                Ok(()) => reply(200, json!({ "ok": true })),
+                Err(e) => error(500, &e),
+            }
+        }
+        (true, _, "/api/edit") => {
+            std::thread::spawn(|| { apps::init_com(); apps::refresh(); }); // yeni kurulan uygulama bir sonraki açılışta listede olur
+            let deck = state.deck();
+            let media: Vec<&str> = keys::MEDIA.iter().map(|m| m.0).collect();
+            let (names, scenes) = (apps::names(), obs::scenes());
+            let known: Vec<String> = scenes.as_array().map(|a| a.iter().filter_map(|s| s.as_str().map(String::from)).collect()).unwrap_or_else(|| deck.scenes());
+            let ready: Vec<Value> = pages::ready(&names, &known).into_iter().map(|p| p.1).chain(pages::programs(&names)).map(|p| {
+                let buttons: Vec<Value> = p["buttons"].as_array().into_iter().flatten().filter_map(Value::as_object).map(|b| Button::new(0, b.clone()).describe()).collect();
+                json!({ "name": p["name"], "auto": p["auto"], "columns": p["columns"], "buttons": buttons })
+            }).collect();
+            reply(200, json!({ "looks": look::choices(), "look": deck.look.view(), "version": deck.version, "pages": deck.describe(), "ready": ready, "programs": front::open_programs(), "apps": names, "sources": obs::sources(&scenes), "scenes": scenes, "keys": keys::editable(), "media": media, "outputs": output::choices(), "power": power::ACTIONS.map(|a| [a.0, a.1, a.2]), "metrics": pc::METRICS.map(|m| [m.0, m.1]) }))
+        }
+        (true, _, "/api/setup") => reply(200, setup::list(&state.deck())),
+        (_, true, "/api/setup") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            let deck = state.deck();
+            if input["version"] != deck.version.as_str() { return error(409, "Tuşlar başka bir yerden değiştirildi"); }
+            let picks: Vec<&str> = input["items"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let (change, done, left) = match setup::run(&deck, input["id"].as_str().unwrap_or(""), &picks) { Ok(r) => r, Err(e) => return error(500, &e) };
+            let mut store = state.store.held();
+            store.sync();
+            if store.deck.version != deck.version { return error(409, "Tuşlar başka bir yerden değiştirildi"); }
+            if let Err(e) = store.install(change) { return error(400, &e); }
+            crate::log(&format!("Kurulum: {}", done.join(" ")));
+            reply(200, json!({ "done": done, "left": left }))
+        }
+        (_, true, "/api/setup-key") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            match setup::send(input["id"].as_str().unwrap_or(""), input["name"].as_str().unwrap_or("")) { Ok(()) => reply(200, json!({ "ok": true })), Err(e) => error(500, &e) }
+        }
+        (_, true, "/api/save") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            let mut store = state.store.held();
+            store.sync();
+            if input["version"] != store.deck.version.as_str() { return error(409, "Tuşlar başka bir yerden değiştirildi"); }
+            if let Err(e) = store.save(&input) { return error(400, &e); }
+            steps::stop(); // tuşu değişen sıra ekranda görünmeden sürmesin
+            let d = &store.deck;
+            reply(200, json!({ "version": d.version, "pages": d.describe() }))
+        }
+        _ => error(404, "Bulunamadı"),
+    }
+}
+
+pub fn listen(port: u16) -> Result<TcpListener, String> {
+    let host = std::env::var("DECK_HOST").unwrap_or("0.0.0.0".into());
+    TcpListener::bind((host.as_str(), port)).map_err(|e| e.to_string())
+}
+
+/// Bağlantıları ayrı iş parçacıkları okur; Windows çağrılarını yapan sekiz işçi yalnızca tamamlanmış istekleri görür.
+pub fn serve(listener: TcpListener, state: Arc<State>) {
+    let (tx, rx) = channel::<(Request, Sender<Reply>)>();
+    let rx = Arc::new(Mutex::new(rx));
+    for _ in 0..8 {
+        let (rx, state) = (rx.clone(), state.clone());
+        std::thread::spawn(move || {
+            apps::init_com();
+            loop {
+                let job = rx.held().recv();
+                let Ok((req, back)) = job else { return };
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(&state, &req))).unwrap_or_else(|_| error(500, "Beklenmeyen hata"));
+                let _ = back.send(r);
+            }
+        });
+    }
+    let tx = Mutex::new(tx);
+    std::thread::spawn(move || http::accept(listener, |ip| is_allowed(ip, || tailscale_address().is_some()), move |req| gate(&state, req), move |req| {
+        let (back, answer) = channel();
+        tx.held().send((req, back)).ok()?;
+        answer.recv().ok()
+    }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_own_addresses() {
+        for ok in ["192.168.1.5:8787", "localhost:8787", "127.0.0.1", "[::1]:8787", "MASA:8787", "masa.local:8787"] { assert!(own_host(ok, "Masa"), "{ok}"); }
+        for bad in ["", "kotu.example:8787", "192.168.1.5.kotu.example", "masa.kotu.example", "masali", "masa.local.kotu"] { assert!(!own_host(bad, "Masa"), "{bad}"); }
+        assert!(!own_host("", "") && !own_host(".local", ""));
+    }
+    #[test]
+    fn only_private_networks() {
+        for ok in ["127.0.0.1", "192.168.1.5", "10.0.0.2", "172.16.0.1", "::1"] { assert!(is_allowed(ok.parse().unwrap(), || false), "{ok}"); }
+        for bad in ["8.8.8.8", "172.32.0.1", "100.63.0.1", "100.128.0.1", "2001:db8::1"] { assert!(!is_allowed(bad.parse().unwrap(), || true), "{bad}"); }
+        // Tailscale aralığı yalnızca Tailscale açıkken kabul edilir.
+        for ts in ["100.64.0.1", "100.127.255.254"] {
+            assert!(is_allowed(ts.parse().unwrap(), || true), "{ts}");
+            assert!(!is_allowed(ts.parse().unwrap(), || false), "{ts}");
+        }
+    }
+}

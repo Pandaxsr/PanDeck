@@ -1,0 +1,12 @@
+target/
+*.exe
+*.log
+*.tmp
+
+# Kişisel ayarlar ve eşleşmiş cihazlar: asla paylaşılmaz
+config*.json
+devices.json
+liste.json
+port.txt
+data/
+.env*

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PanDeck</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" id="css" href="/style.css">
+</head>
+<body>
+<div id="deck" class="grid" hidden></div>
+<div id="bar" class="bar" hidden><div id="tabs" class="tabs"></div><button type="button" id="pcOpen" class="tool" aria-label="Bilgisayar durumu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.500h4l2.500-7 4.500 13 2.500-6H21"/></svg></button><button type="button" id="mixOpen" class="tool" aria-label="Program sesleri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="14.500" cy="7" r="2.500"/><circle cx="9.500" cy="17" r="2.500"/></svg></button><button type="button" id="pin" class="tool" aria-label="Sayfayı sabitle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="9.500" rx="2"/></svg></button><button type="button" id="editOpen" class="tool" aria-label="Tuşları düzenle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 19.500l1-4.500L16 4.500a1.800 1.800 0 0 1 2.500 0l1 1a1.800 1.800 0 0 1 0 2.500L9 18.500zM14 6.500l3.500 3.500"/></svg><span>Düzenle</span></button></div>
+<div id="editTop" class="bar" hidden><div id="editTabs" class="tabs"></div><button type="button" id="pageEdit">Sayfa ayarı</button></div>
+<div id="editGrid" class="grid" hidden></div>
+<div id="editBar" class="bar" hidden>
+  <button type="button" id="editAdd">+ Ekle</button>
+  <span id="colBox"><button type="button" id="colLess" aria-label="Sütunu azalt">−</button><span id="colText"></span><button type="button" id="colMore" aria-label="Sütunu artır">+</button></span>
+  <button type="button" id="lookOpen">Görünüm</button>
+  <button type="button" id="editDone" class="main">Bitti</button>
+</div>
+<div id="mixer" hidden><div class="in"><div class="top"><button type="button" id="mixClose">Kapat</button><h2>Ses</h2></div><div id="song" hidden></div><div id="mixList"></div></div></div>
+<div id="pc" hidden><div class="in"><div class="top"><button type="button" id="pcClose">Kapat</button><h2>Bilgisayar</h2></div><div id="pcTiles"></div><div id="pcSide"></div></div></div>
+<div id="jog" hidden><div class="in"><div class="top"><button type="button" id="jogClose">Kapat</button><h2>Kurgu tekerleği</h2></div><div id="jogModes"></div><div id="jogDial"><div id="jogFace"></div><button type="button" id="jogHub" aria-label="Oynat veya durdur"></button></div><div id="jogInfo" role="status"></div><div id="jogActs"></div></div></div>
+<form id="sheet" hidden autocomplete="off"></form>
+<form id="pair" hidden autocomplete="off">
+  <img src="/icon.png" alt="" width="72" height="72">
+  <label for="code">Bilgisayarına bağlan</label>
+  <p>Saatin yanındaki PanDeck simgesine tıkla ve oradaki 6 haneli kodu gir.</p>
+  <div id="codeBox"><div id="digits" aria-hidden="true"></div><input id="code" type="tel" maxlength="7"></div>
+  <button type="submit">Eşleştir</button>
+</form>
+<div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden><div class="in"><h2 id="confirmTitle"></h2><p id="confirmText"></p><button type="button" id="confirmYes"></button><button type="button" id="confirmNo">Vazgeç</button></div></div>
+<div id="alarm" role="alert" hidden><div class="in"><button type="button" id="alarmOk">Tamam</button><button type="button" id="alarmLook">Bak</button><div><b>Bilgisayar çok ısındı</b><span id="alarmText"></span></div></div></div>
+<div id="note" role="status"></div>
+<script src="/app.js"></script>
+<script src="/edit.js"></script>
+<script src="/setup.js"></script>
+<script src="/mixer.js"></script>
+<script src="/widgets.js"></script>
+<script src="/pc.js"></script>
+<script src="/jog.js"></script>
+</body>
+</html>

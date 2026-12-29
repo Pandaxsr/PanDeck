@@ -1,0 +1,164 @@
+//! Başlat menüsündeki uygulamalar, simgeleri ve açılmaları.
+use crate::Lock;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use windows::core::{Interface, HSTRING, PCWSTR};
+use windows::Win32::Foundation::SIZE;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::System::Com::*;
+use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+#[derive(Clone)]
+struct App { name: String, target: String }
+
+/// Anahtar: küçük harfli ad.
+static APPS: Mutex<BTreeMap<String, App>> = Mutex::new(BTreeMap::new());
+
+pub fn init_com() {
+    unsafe { let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE); }
+}
+
+fn walk(dir: &Path, found: &mut BTreeMap<String, App>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for path in entries.flatten().map(|e| e.path()) {
+        if path.is_dir() {
+            walk(&path, found);
+        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")) {
+            let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            found.entry(name.to_lowercase()).or_insert(App { name, target: path.to_string_lossy().into_owned() });
+        }
+    }
+}
+
+/// Microsoft Store uygulamaları dahil Başlat menüsünün "Tüm uygulamalar" listesi.
+fn installed(found: &mut BTreeMap<String, App>) -> windows::core::Result<()> {
+    unsafe {
+        let folder: IShellItem = SHGetKnownFolderItem(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, None)?;
+        let items: IEnumShellItems = folder.BindToHandler(None::<&IBindCtx>, &BHID_EnumItems)?;
+        loop {
+            let mut one = [None];
+            let mut got = 0;
+            if items.Next(&mut one, Some(&mut got)).is_err() || got == 0 {
+                return Ok(());
+            }
+            let Some(item) = one[0].take() else { return Ok(()) };
+            let text = |kind| -> Option<String> {
+                let p = item.GetDisplayName(kind).ok()?;
+                let s = p.to_string().ok();
+                CoTaskMemFree(Some(p.0 as *const _));
+                s
+            };
+            if let (Some(name), Some(id)) = (text(SIGDN_NORMALDISPLAY), text(SIGDN_PARENTRELATIVEPARSING)) {
+                found.entry(name.to_lowercase()).or_insert(App { name, target: format!("shell:AppsFolder\\{id}") });
+            }
+        }
+    }
+}
+
+pub fn refresh() {
+    let mut found = BTreeMap::new();
+    for var in ["ProgramData", "APPDATA"] {
+        if let Some(base) = std::env::var_os(var) {
+            walk(&PathBuf::from(base).join(r"Microsoft\Windows\Start Menu\Programs"), &mut found);
+        }
+    }
+    if let Err(e) = installed(&mut found) {
+        crate::log(&format!("Store uygulamaları listelenemedi: {e}"));
+    }
+    *APPS.held() = found;
+}
+
+pub fn resolve(name: &str) -> Option<String> {
+    APPS.held().get(&name.to_lowercase()).map(|a| a.target.clone())
+}
+
+pub fn names() -> Vec<String> {
+    const JUNK: &[&str] = &["uninstall", "kaldır", "readme", "website", "web sitesi", "documentation", "release notes", "license", "licence", "manual", "faqs"];
+    APPS.held().iter()
+        .filter(|(k, _)| !JUNK.iter().any(|j| k.contains(j)) && !k.split_whitespace().any(|w| w == "help"))
+        .map(|(_, a)| a.name.clone()).collect()
+}
+
+/// "C:\a b\x.exe parametre" biçimini program ve parametrelere ayırır.
+fn split_command(target: &str) -> (String, String) {
+    if let Some((exe, args)) = target.strip_prefix('"').and_then(|r| r.split_once('"')) {
+        return (exe.into(), args.trim().into());
+    }
+    if target.contains("://") || target.starts_with("shell:") || Path::new(target).exists() {
+        return (target.into(), String::new());
+    }
+    for (i, _) in target.match_indices(' ') {
+        if Path::new(&target[..i]).is_file() {
+            return (target[..i].into(), target[i..].trim().into());
+        }
+    }
+    (target.into(), String::new())
+}
+
+pub fn open(target: &str) -> Result<(), String> {
+    let (file, args) = split_command(target);
+    let dir = Path::new(&file).parent().filter(|d| d.is_dir()).map(|d| d.to_path_buf()).unwrap_or_default();
+    let code = unsafe {
+        ShellExecuteW(None, PCWSTR::null(), &HSTRING::from(&file), &HSTRING::from(args), &HSTRING::from(dir.as_path()), SW_SHOWNORMAL)
+    }.0 as isize;
+    match code {
+        c if c > 32 => Ok(()),
+        2 | 3 => Err(format!("Bulunamadı: {file}")),
+        5 => Err("Windows açmaya izin vermedi".into()),
+        c => Err(format!("Açılamadı (kod {c}): {file}")),
+    }
+}
+
+pub fn icon_png(target: &str) -> Option<Vec<u8>> {
+    unsafe {
+        let factory: IShellItemImageFactory = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(target), None::<&IBindCtx>).ok()?.cast().ok()?;
+        let bitmap = factory.GetImage(SIZE { cx: 128, cy: 128 }, SIIGBF_ICONONLY).ok()?;
+        let mut info = BITMAP::default();
+        GetObjectW(bitmap.into(), size_of::<BITMAP>() as i32, Some(&mut info as *mut _ as *mut _));
+        let (w, h) = (info.bmWidth, info.bmHeight.abs());
+        let mut data = vec![0u8; (w * h * 4) as usize];
+        let mut header = BITMAPINFO::default();
+        header.bmiHeader = BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, ..Default::default()
+        };
+        let dc = GetDC(None);
+        let lines = GetDIBits(dc, bitmap, 0, h as u32, Some(data.as_mut_ptr() as *mut _), &mut header, DIB_RGB_COLORS);
+        ReleaseDC(None, dc);
+        let _ = DeleteObject(bitmap.into());
+        if lines == 0 {
+            return None;
+        }
+        let opaque = data.chunks_exact(4).all(|p| p[3] == 0); // eski simgelerde saydamlık bilgisi yok
+        for p in data.chunks_exact_mut(4) {
+            p.swap(0, 2);
+            if opaque {
+                p[3] = 255;
+            } else if p[3] != 0 {
+                let a = p[3] as u32;
+                for c in &mut p[..3] {
+                    *c = ((*c as u32 * 255 + a / 2) / a).min(255) as u8;
+                }
+            }
+        }
+        let mut out = Vec::new();
+        let mut encoder = png::Encoder::new(&mut out, w as u32, h as u32);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().ok()?.write_image_data(&data).ok()?;
+        Some(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn splits_commands() {
+        assert_eq!(split_command(r#""C:\a b\x.exe" -y z"#), (r"C:\a b\x.exe".into(), "-y z".into()));
+        assert_eq!(split_command(r"C:\Windows\explorer.exe D:\Oyun lar"), (r"C:\Windows\explorer.exe".into(), r"D:\Oyun lar".into()));
+        assert_eq!(split_command("https://a.b/c d"), ("https://a.b/c d".into(), "".into()));
+        assert_eq!(split_command(r"C:\Program Files"), (r"C:\Program Files".into(), "".into()));
+    }
+}

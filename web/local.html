@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PanDeck</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.png">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px; background: #0f1115; color: #f3f4f7; font: 17px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+main { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; justify-content: center; }
+#qr { width: 320px; max-width: 100%; aspect-ratio: 1; padding: 14px; background: #fff; border-radius: 32px; overflow: hidden; }
+#qr svg { display: block; width: 100%; }
+section { width: 430px; max-width: 100%; }
+h1 { margin: 0 0 24px; font-size: 34px; line-height: 1.15; font-weight: 700; text-wrap: balance; }
+#tabs { display: inline-flex; margin-bottom: 20px; border-radius: 22px; background: #1a1d24; }
+#tabs[hidden] { display: none; }
+#tabs button { height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: none; color: #a4a9b6; font: inherit; font-size: 16px; cursor: pointer; }
+#tabs button[aria-pressed=true] { background: #353a46; color: #fff; font-weight: 600; }
+#tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+ol { margin: 0 0 22px; padding-left: 24px; color: #d3d6de; }
+li { margin-bottom: 8px; padding-left: 4px; }
+li::marker { color: #a4a9b6; font-weight: 600; }
+#code { display: flex; gap: 8px; }
+#code span { flex: 1; height: 72px; border-radius: 18px; background: linear-gradient(#2b303b, #1f232c); box-shadow: inset 0 1px 0 rgba(255,255,255,.13); font-size: 36px; line-height: 72px; font-weight: 600; text-align: center; }
+#code span:nth-child(4) { margin-left: 10px; }
+#url { color: #fff; font-weight: 600; user-select: all; overflow-wrap: anywhere; }
+#state { margin-top: 24px; font-size: 16px; }
+#more { color: #a4a9b6; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="qr"></div>
+  <section>
+    <h1>Telefonunu veya iPad'ini bağla</h1>
+    <div id="tabs" hidden>
+      <button type="button" id="home">Evde</button>
+      <button type="button" id="away">Her yerden</button>
+    </div>
+    <ol>
+      <li id="need"></li>
+      <li>Karekodu okut ya da Safari'de şunu aç: <span id="url"></span></li>
+      <li>Paylaş &gt; Ana Ekrana Ekle de, paneli oradan aç.</li>
+      <li>Bu kodu gir:</li>
+    </ol>
+    <div id="code" role="text" aria-live="polite"></div>
+    <div id="state"></div>
+    <div id="more"></div>
+  </section>
+</main>
+<script>
+let shown = '', away = false, last = null;
+const $ = (id) => document.getElementById(id);
+async function tick() {
+  if (document.hidden) return; // kod yalnızca bu sayfa görünürken geçerli
+  try {
+    const d = await (await fetch('/api/yerel', { headers: { 'X-Deck-Local': '1' } })).json();
+    last = d;
+    draw(d);
+  } catch (e) { shown = ''; $('state').textContent = 'PanDeck kapalı. Yeniden açınca bu sayfa kendiliğinden düzelir.'; }
+}
+function draw(d) {
+    const key = JSON.stringify(d) + away;
+    if (key === shown) return;
+    shown = key;
+    const far = away && !!d.remote;
+    $('tabs').hidden = !d.remote;
+    $('home').setAttribute('aria-pressed', !far);
+    $('away').setAttribute('aria-pressed', far);
+    $('need').textContent = far ? 'Cihazda Tailscale açık ve aynı hesaba bağlı olsun.' : 'Cihaz bu bilgisayarla aynı ağda olsun.';
+    $('code').innerHTML = d.code.replace(/\D/g, '').replace(/./g, '<span>$&</span>');
+    $('code').setAttribute('aria-label', d.code);
+    $('qr').innerHTML = far ? d.remoteQr : d.qr;
+    $('url').textContent = (far ? d.remote : d.addresses[0]) || 'Ağ bağlantısı yok';
+    $('more').textContent = !far && d.addresses.length > 1 ? 'Açılmazsa dene: ' + d.addresses.slice(1).join(', ') : '';
+    $('state').textContent = (d.devices ? d.devices + ' cihaz eşleşti.' : 'Henüz eşleşen cihaz yok.') + (d.paused ? ' Panel duraklatıldı.' : '') + ' Sürüm ' + d.app + '.';
+}
+$('home').onclick = () => { away = false; if (last) draw(last); };
+$('away').onclick = () => { away = true; if (last) draw(last); };
+document.addEventListener('visibilitychange', tick);
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>
