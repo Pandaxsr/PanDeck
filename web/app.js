@@ -401,8 +401,10 @@
       var a = s.deckAt, x = Math.round(left + a[0] * w), y = Math.round(top + a[1] * h);
       var sw = Math.round(left + (a[0] + a[2]) * w) - x, sh = Math.round(top + (a[1] + a[3]) * h) - y;
       s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.width = sw + 'px'; s.style.height = sh + 'px';
-      s.setAttribute('data-width', sw < 125 ? 'narrow' : 'regular');
-      s.setAttribute('data-height', sh < 98 ? 'short' : sh < 145 ? 'compact' : 'regular');
+      // Yuvarlanmamış ölçü: 124 ve 125 piksele düşen eş sütunlar aynı görünsün.
+      var cw = a[2] * w, ch = a[3] * h;
+      s.setAttribute('data-width', cw < 125 ? 'narrow' : 'regular');
+      s.setAttribute('data-height', ch < 98 ? 'short' : ch < 145 ? 'compact' : 'regular');
       s.deckCell = [w, h];
       if (s.deckFit) { var inside = s.firstChild; s.deckFit(inside.clientWidth, inside.clientHeight); }
     });
