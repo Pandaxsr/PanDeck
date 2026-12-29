@@ -1,162 +1,157 @@
-# PanDeck
+<p align="center"><img src="docs/gorsel/kapak.jpg" alt="PanDeck: iPad'de ana sayfa, telefonda yayın sayfası" width="100%"></p>
 
-iPad, iPhone veya başka bir telefonu Windows bilgisayar için tuş paneline çevirir. Tek bir `PanDeck.exe` çalışır, cihaz tarayıcıdan bağlanır; hesap veya bulut gerekmez. Uygulama açma, kısayollar, ses, OBS, çalan şarkı, bilgisayar bilgileri ve sıralı işler tek dokunuşla yapılır.
+<h1 align="center">PanDeck</h1>
 
-[PanDeck.exe dosyasını indir](https://github.com/Pandaxsr/PanDeck/releases/latest), kalıcı bir klasöre koy ve aç. Exe ücretli bir Windows imzası taşımadığı için Windows ilk açılışta uyarabilir; istersen [kaynaktan derle](#derleme). Açılan sayfadaki karekodu telefon veya iPad ile okut, kodu gir.
+<p align="center">iPad, iPhone veya başka bir telefonu Windows bilgisayarın için tuş paneline çevirir.<br>Tek dosya, hesap yok, bulut yok.</p>
 
-Saatin yanındaki simgeye **sol tık** adresi ve kodu, **sağ tık** menüyü açar: Cihazlar ve yedek, Duraklat, Windows ile başlat, yeni sürümü haber ver, ayar klasörü, bütün cihazları sil, çıkış.
+<p align="center">
+  <a href="https://github.com/Pandaxsr/PanDeck/releases/latest"><img src="https://img.shields.io/github/v/release/Pandaxsr/PanDeck?label=s%C3%BCr%C3%BCm&color=ffb45e" alt="Son sürüm"></a>
+  <img src="https://img.shields.io/badge/Windows-64%20bit-7fb8ff" alt="Windows 64 bit">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-7fdc94" alt="MIT lisansı"></a>
+</p>
 
-Ayarlar `%APPDATA%\DeckPanel` klasöründedir (programın eski adı; `config.json`, günlük: `deckpanel.log`). İlk açılışta exe'nin yanında `config.json` varsa oradaki tuşlar ve eşleşmeler içeri alınır. Başkasına yalnızca exe'yi ver; `data/devices.json` senin cihazlarının erişimini taşır.
+<p align="center">
+  <a href="https://github.com/Pandaxsr/PanDeck/releases/latest"><b>PanDeck.exe'yi indir</b></a> ·
+  <a href="#kurulum">Kurulum</a> ·
+  <a href="#kullanım">Kullanım</a> ·
+  <a href="#güvenlik">Güvenlik</a> ·
+  <a href="#sorun-giderme">Sorun giderme</a> ·
+  <a href="docs/ayarlar.md">Ayar dosyası</a>
+</p>
+
+---
+
+Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan bağlanır. Cihaza uygulama kurulmaz. Bir tuşa dokunursun, iş bilgisayarda yapılır.
+
+## Neler yapar
+
+| | |
+|---|---|
+| **Uygulama ve kısayol** | Program, klasör ve web sitesi açar; açık programa kısayol gönderir |
+| **OBS** | Sahne değiştirir; kaydı, yayını, kaynakları ve mikrofonu yönetir |
+| **Ses** | Genel sesi ve her programın sesini ayrı ayarlar, hoparlör ile kulaklık arasında geçer |
+| **Müzik** | Çalan şarkıyı kapağıyla gösterir, duraklatır ve değiştirir |
+| **Bilgisayar durumu** | Sıcaklık, kullanım, bellek, disk ve ağı gösterir; ısınınca uyarır |
+| **Widget'lar** | Saat, hava, takvim, yapılacaklar, odak sayacı ve grafikler |
+| **Sıralı işler** | Tek dokunuşla art arda en çok 12 iş yapar |
+| **Uzun basma** | Bir tuşa ikinci iş koyar: dokununca biri, basılı tutunca diğeri |
+| **Otomatik geçiş** | Bilgisayarda öne gelen programın sayfasını kendiliğinden açar |
+
+## Kurulum
+
+**1. Bilgisayarda aç.** [PanDeck.exe'yi indir](https://github.com/Pandaxsr/PanDeck/releases/latest), kalıcı bir klasöre koy ve çift tıkla.
+
+> Windows "bilgisayarınızı korudu" derse **Ek bilgi > Yine de çalıştır** seç. PanDeck ücretli bir Windows imzası taşımadığı için bu uyarı çıkabilir; istersen programı [kaynaktan derleyebilirsin](#derleme). Güvenlik duvarı sorarsa yalnızca **özel ağlara** izin ver.
+
+**2. Cihazını bağla.** Telefon veya tablet bilgisayarla aynı ağda olsun. Bilgisayarda açılan sayfadaki karekodu okut ve altı haneli kodu gir.
+
+<p align="center"><img src="docs/gorsel/kod.jpg" alt="Bilgisayarda açılan bağlantı sayfası: karekod ve altı haneli kod" width="720"></p>
+
+**3. Tam ekran yap.** iPhone ve iPad'de Safari'de **Paylaş > Ana Ekrana Ekle** de, paneli oradan aç. Adres çubuğu kaybolur.
+
+Sayfayı yeniden açmak için saatin yanındaki PanDeck simgesine tıkla. Bilgisayar açılınca PanDeck'in de açılması için simgeye sağ tıklayıp **Windows ile başlat**'ı işaretle.
+
+## Kullanım
+
+### Sayfalar
+
+<p align="center"><img src="docs/gorsel/yayin.jpg" alt="Yayın sayfası: sahneler, kayıt süresi, mikrofon ve kamera tuşları" width="860"></p>
+
+Sola veya sağa kaydır ya da alttaki sekmelere dokun. Tuşlar o anki durumu gösterir: açık sahne yeşil, süren kayıt kırmızıdır ve süresi yazar.
+
+- **Otomatik geçiş:** Düzenle > **Sayfa ayarı > Bu program öne gelince aç** ile sayfayı bir programa bağla.
+- **Sabitleme:** Alttaki kilit simgesi, cihazı o sayfada tutar.
+- **Hazır sayfalar:** Müzik, Yayın, Premiere, Photoshop, Discord, Teams, Zoom, Spotify, Tarayıcı, VS Code, Blender, Unity ve Micup.
+
+### Tuş ekleme ve düzenleme
+
+<p align="center"><img src="docs/gorsel/duzenle.jpg" alt="Düzenleme ekranı: taşınabilen ve boyutu değişen tuşlar" width="860"></p>
+
+Sağ alttaki **Düzenle**'ye dokun:
+
+| Yapmak istediğin | Nasıl |
+|---|---|
+| Tuş veya widget eklemek | **+ Ekle** |
+| Tuşun işini, adını, rengini değiştirmek | Tuşa dokun |
+| Yerini değiştirmek | Sürükle |
+| Boyutunu değiştirmek | Sağ alt köşesinden çek |
+| Yeni sayfa açmak | **+ Sayfa** |
+| Uygulamaların tuşlarını toplu eklemek | **+ Ekle > Uygulama kur** |
+
+Her değişiklik hemen kaydedilir ve bütün cihazlarda görünür. Klasör açma ve sıralı işler gibi bazı ayarlar [ayar dosyasından](docs/ayarlar.md) yapılır.
+
+### Ses ve müzik
+
+<p align="center"><img src="docs/gorsel/ses.jpg" alt="Ses ekranı: çalan şarkı ve her program için ses çubuğu" width="860"></p>
+
+Alttaki kaydırıcı simgesi ses ekranını açar. O sırada ses açmış her programın kendi çubuğu vardır; yandaki simge yalnızca o programı susturur. Şarkı kontrolleri Spotify'da, tarayıcılarda ve Windows medya denetimlerini kullanan oynatıcılarda çalışır.
+
+### Bilgisayar durumu
+
+<p align="center"><img src="docs/gorsel/pc.jpg" alt="Bilgisayar ekranı: sıcaklık, kullanım ve bellek grafikleri" width="860"></p>
+
+Alttaki nabız simgesi bu ekranı açar. İşlemci veya ekran kartı seçtiğin sınırda 10 saniye kalırsa açık olan her panelde uyarı çıkar. İşlemci sıcaklığı her bilgisayarda okunamaz; ekran kartı sıcaklığı yalnızca NVIDIA kartlarda görünür.
+
+### Telefonda
+
+<p align="center"><img src="docs/gorsel/telefon.jpg" alt="Telefonda ana sayfa, yayın sayfası ve ses ekranı" width="860"></p>
+
+Tuşlar ekrana göre kendiliğinden dizilir. Aynı anda birden çok cihaz bağlanabilir ve her biri farklı bir sayfada durabilir.
+
+### Temalar
+
+<p align="center"><img src="docs/gorsel/temalar.jpg" alt="Dokuz temanın örnekleri" width="860"></p>
+
+**Düzenle > Görünüm**'de on iki tema, sekiz vurgu rengi, üç tuş biçimi ve üç köşe biçimi var. Seçimin bütün cihazlarda geçerli olur.
+
+### OBS'i bağlama
+
+1. OBS'te **Araçlar > WebSocket Sunucu Ayarları**'nı aç.
+2. **WebSocket sunucusunu etkinleştir**'i işaretle ve kaydet.
+
+Parolayı yazman gerekmez; PanDeck onu bilgisayardaki OBS ayarından okur. Son anları kaydetme tuşu için OBS'te **Ayarlar > Çıkış** bölümünden Tekrar Oynatma Arabelleği de açık olmalı.
+
+### Cihazlar ve yedek
+
+<p align="center"><img src="docs/gorsel/yonet.jpg" alt="Cihazlar ve yedek sayfası" width="720"></p>
+
+Saatin yanındaki simgeye sağ tıkla, **Cihazlar ve yedek**'i seç. Bu sayfa yalnızca bilgisayarda açılır.
+
+- **Cihazlar:** Ad ver veya sil. Silinen cihaz yeniden kod girmeden bağlanamaz.
+- **Yedek:** Sayfalarını, tuşlarını ve görünümünü tek dosyaya kaydet, başka bilgisayarda yükle. Yüklemeden önce içeriği gösterilir, sonradan geri alabilirsin.
+
+### Güncelleme
+
+PanDeck açılışta ve günde bir kez yeni sürüm var mı diye bakar, varsa saatin yanında haber verir. **Güncelle**'ye basınca indirir, kurar ve yeniden açılır; basmadan hiçbir şey indirilmez. Ayarların kalır. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir.
+
+### Evin dışından kullanma
+
+Bilgisayara ve telefona [Tailscale](https://tailscale.com/download) kur, ikisinde de aynı hesapla giriş yap. PanDeck simgesine tıklayıp **Her yerden** sekmesindeki karekodu okut. Modemde port açma. Bilgisayar açık ve uyanık olmalı.
 
 ## Güvenlik
 
-- Yeni cihaz yalnızca bilgisayarda kod ekranı açıkken eşleşir. Beş yanlış denemede kod değişir ve bir dakika beklenir.
-- Yalnızca yerel ağdan bağlantı kabul edilir. Bağlantı sayısı, istek boyutu ve süresi sınırlıdır; başka sitelerden ve başka alan adlarından gelen istekler reddedilir.
-- Eşleşmiş bir cihaz bilgisayara tuş gönderebilir; kaybolan veya elden çıkan cihaz için simgeye sağ tıklayıp **Cihazlar ve yedek** sayfasından yalnızca onu sil. Cihazların adı ve son görülme zamanı `cihazlar.json` dosyasındadır.
-- Cihaz silme ve yedek yükleme yalnızca bilgisayarın kendisinden yapılır; eşleşmiş bir telefon bunlara ulaşamaz.
-- Bağlantı şifreli değildir (`http`). Tanımadığın kişilerin bulunduğu ağlarda (kafe, okul, otel) paneli kullanma: simgeye sağ tıklayıp **Çıkış** de. **Duraklat** yeterli değildir.
+> [!IMPORTANT]
+> Bağlantı şifreli değildir (`http`). PanDeck'i evindeki gibi güvendiğin bir ağda kullan. Kafe, okul veya otel ağında simgeye sağ tıklayıp **Çıkış** de; **Duraklat** yeterli değildir.
 
-## Evin dışından kullanma
+- **Eşleşme:** Yeni cihaz yalnızca bilgisayarda kod ekranı açıkken eklenir. Beş yanlış denemede kod değişir ve bir dakika beklenir.
+- **Ağ:** Yalnızca yerel ağdan ve Tailscale'den gelen bağlantılar kabul edilir. Başka web sitelerinden gelen istekler reddedilir.
+- **Yetki:** Eşleşmiş cihaz bilgisayarına tuş gönderebilir. Kaybolan cihazı hemen **Cihazlar ve yedek**'ten sil.
+- **Güncelleme:** Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur; eski bir sürüm yeni gibi gösterilemez.
 
-Bilgisayara ve telefona [Tailscale](https://tailscale.com/download) kurup ikisinde de aynı hesapla giriş yap. Sonra simgeye sol tıkla, **Her yerden** sekmesindeki karekodu okut ve kodu gir. Bu adres evde de çalışır. Modemde port açma; panel internete açık olmaz. Bilgisayarın açık ve uyanık olması gerekir.
+**İnternete ne gider?** Yeni sürüm denetimi GitHub'a, hava durumu [Open-Meteo](https://open-meteo.com)'ya bağlanır. Open-Meteo'ya yalnızca aradığın şehir adı ve seçtiğin şehrin konumu gider; hava kutusu kullanmazsan ve şehir aramazsan bağlanılmaz. Sürüm denetimini simgenin sağ tık menüsünden kapatabilirsin.
 
-## Ana sayfa ve widget'lar
+## Sorun giderme
 
-2.13'ün ilk açılışında başa bir **Ana sayfa** eklenir: saat, hava, çalan şarkı, yapılacaklar, odak sayacı, ses, bilgisayar özeti ve ilk altı tuşun. Diğer sayfalara dokunulmaz, eski hali `config.2.12.json` dosyasında durur. Silersen geri gelmez; istediğinde **+ Sayfa** ile yeniden eklenir.
-
-**Düzenle > + Ekle** her sayfaya tuş veya widget koyar. Dokununca ayarı açılır, sürükleyince yeri, sağ alt köşesinden çekince boyutu değişir. Telefon dik tutulduğunda sütun sayısı kendiliğinden azalır.
-
-| `widget` | Ne gösterir | `option` |
-|---|---|---|
-| `saat` | Saat ve tarih | boş, `saniye` veya `ibre` |
-| `hava` | Hava ve tahmin | `"İstanbul\|41.01\|28.95"` |
-| `muzik` | Çalan şarkı ve kontrolleri | |
-| `ses` | Genel ses veya bütün programlar | boş veya `hepsi` |
-| `liste` | Yapılacaklar; bütün cihazlarda aynı, `liste.json` dosyasında | |
-| `sayac` | Odak sayacı; her cihazda ayrı | dakika, örneğin `"25"` |
-| `sistem` | İşlemci, ekran kartı, bellek | |
-| `olcum` | Tek ölçümün grafiği | `cpu-temp`, `cpu`, `gpu-temp`, `gpu`, `ram`, `vram` |
-| `takvim` | Bu ay | |
-| `bosluk` | Boş yer | |
-
-Hava bilgisi [Open-Meteo](https://open-meteo.com) sitesinden gelir. Siteye aradığın şehir adı ve seçtiğin şehrin konumu gider. Hava kutusu eklemezsen ve şehir aramazsan PanDeck bu siteye bağlanmaz.
-
-## Görünüm
-
-**Düzenle > Görünüm**: on iki tema, sekiz vurgu rengi, üç tuş biçimi ve üç köşe biçimi. Seçim bütün cihazlarda geçerlidir. Tek bir tuşun rengi kendi ayarından değişir. Dosyada: `"look": { "theme": "studyo", "accent": "amber", "keys": "renkli", "corners": "yumusak" }`.
-
-## Sayfalar
-
-
-Sola veya sağa kaydır ya da alttaki sekmelere dokun. Her cihaz son baktığı sayfayı hatırlar. Birden çok sayfa varken tuşlar parmak kalkınca basar, böylece kaydırırken yanlışlıkla basılmaz.
-
-**Düzenle**'de **+ Sayfa** boş veya hazır (Ana sayfa, Müzik, Yayın, Premiere, Photoshop, Bilgisayar ve kurulu uygulamalarınki) sayfa ekler. En fazla 20 sayfa olabilir. **Sayfa ayarı** adını ve sırasını değiştirir veya siler. Bir tuşu başka sayfaya taşımak için tuşa dokunup **Sayfa** alanını değiştir.
-
-**Sayfa ayarı > Bu program öne gelince aç** sayfayı bir programa bağlar; o program öne geçince panel sayfaya kendiliğinden geçer. Bağlı sayfası olmayan programda panel olduğu yerde kalır. Kilit simgesi sayfayı yalnızca o cihazda sabitler. Hesap Makinesi gibi bazı Microsoft Store uygulamaları bağlanamaz. Dosyada bu alanın adı `auto`, örneğin `"Photoshop.exe"`; birden çok program `|` ile ayrılır.
-
-Sayfasız eski ayarlar ilk açılışta "Genel" sayfasına geçer ve kurulu programların hazır sayfaları eklenir. Eski hali `config.sayfasiz.json` dosyasında durur.
-
-## Uygulama sayfaları
-
-**Düzenle > + Sayfa** listesinde kurulu uygulamalar için hazır sayfalar vardır: Micup, Discord, Teams, Zoom, Google Meet, Tarayıcı, Spotify, VS Code, Blender, Unity. Uygulama öne gelince sayfası kendiliğinden açılır (Google Meet hariç; tarayıcı sekmesi ayırt edilemez).
-
-Buradaki kısayollar programların varsayılanlarıdır ve yalnızca kendi programına gönderilir; program önde değilse tuş hata verir. Micup'ın mikrofon ve kulaklık tuşu, Micup arkadayken de çalışır.
-
-**Micup'ta bir kez yapılacak:** kamera ve kanaldan ayrılma işlemlerine Micup'ta hazır kısayol yoktur. Micup'ın ayarlarındaki tuş atamaları bölümünde bu işlemi ekle, kısayol beklerken paneldeki aynı adlı tuşa dokun. Tuşlar: kamera `Ctrl+Shift+F9`, ayrılma `Ctrl+Shift+F11`. Mikrofon ve kulaklık için kendi kısayolunu atadıysan Micup hazır olanları kapatır; `Ctrl+Shift+M` ve `Ctrl+Shift+D` satırlarını ayrıca ekle.
-
-**Ekran paylaş** tuşunun kısayolu yoktur; panel Micup'ı öne getirip kendi paylaşma düğmesine basar, ekranı bilgisayarda seçersin. Yeniden basınca paylaşımı bitirir.
-
-**Bilgisayar mikrofonu** tuşu bağlı bütün mikrofonları kapatır; hangi program açık olursa olsun çalışır ve durumunu gösterir. **Program sesi** tuşu yalnızca bir programın sesini kapatır.
-
-## Ses
-
-Alttaki nabız simgesi bilgisayar ekranını açar: sıcaklık, kullanım, bellek, disk, ağ, pil ve en çok kaynak kullananlar. Aynı bilgiler tuş olarak da eklenir (dosyada `"pc": "cpu-temp"`; değerler `cpu-temp`, `cpu`, `gpu-temp`, `gpu`, `ram`, `vram`). Yalnızca bir panel açıkken ölçülür. İşlemci sıcaklığı Windows'un sıcaklık algılayıcısından, son 6 saniyenin ortalamasıdır; her bilgisayarda bulunmaz. Ekran kartı sıcaklığı yalnızca NVIDIA'da okunur.
-
-Kurgu tekerleği (dosyada `"jog": "premiere"`) Premiere'de kare kare, beşer kare veya kesim kesim ilerler; yalnızca Premiere öndeyken çalışır. Beşli adım Premiere'in Shift+ok ayarını kullanır (varsayılan 5 kare); o ayar değiştirildiyse hızlı çevirmede yol da değişir.
-
-Ses çıkışı tuşu hoparlör ve kulaklık arasında geçer: dosyada `"output": "Hoparlör (Realtek(R) Audio)|Kulaklık (USB Audio)"`, bağlı olanların hepsini dolaşmak için `"output": "hepsi"`. Adlardaki `3- ` gibi giriş numarası yazılmaz.
-
-Güç tuşları (dosyada `"power": "lock"`, `"sleep"` veya `"shutdown"`) basınca cihazda onay sorar. Kapatma zorlanmaz; kaydedilmemiş iş varsa Windows bilgisayarda sorar.
-
-Sıcaklık uyarısı: işlemci veya ekran kartı 10 saniye sınırda kalırsa açık her panelin üstünde uyarı çıkar, 5 derece altına inip 10 saniye kalınca kalkar. **Tamam** denen uyarı o cihazda en az 10 dakika yinelenmez. Sınırlar bilgisayar ekranından seçilir (dosyada `"alert": { "cpu": 95, "gpu": 85 }`, `0` kapatır). Ekran kartı boştayken sıcaklığı sorulmaz ki uyuyabilsin.
-
-Alttaki kaydırıcı simgesi ses ekranını açar: genel ses ve o sırada ses açmış programlar. Çubuğu sağa sola sürükle, yandaki simge sesi kapatır. Liste kendiliğinden güncellenir. Üstte o anda çalan şarkı, kapağı ve kontrolleri görünür (Spotify, tarayıcılar ve Windows medya denetimlerini kullanan oynatıcılar).
-
-## Yeni sürüm
-
-Panel açılışta ve günde bir kez GitHub'daki [sürümler](https://github.com/Pandaxsr/PanDeck/releases) sayfasına bakar ve yeni sürüm varsa saatin yanında haber verir. Habere tıklayıp **Güncelle** deyince yeni sürümü indirir, kurar ve kendini yeniden açar; basmadan hiçbir şey indirilmez. Düğme yalnızca bilgisayarda vardır.
-
-- Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur (`PanDeck.imza`). İmza sürüm numarasını da kapsar, eski bir sürüm yeni diye kurulamaz.
-- Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir. Önceki exe, programın yanında `-onceki.exe` adıyla kalır.
-- İstek GitHub'a gider ve bilgisayarın IP adresinden başka kişisel bilgi taşımaz. Kapatmak için simgeye sağ tıklayıp **Yeni sürümü haber ver** işaretini kaldır (dosyada `"updates": false`).
-- Kendi derlemeni dağıtacaksan `src/update.rs` içindeki adresi ve açık anahtarı değiştir.
-
-## Yedek
-
-**Cihazlar ve yedek > Yedeği indir** sayfaları, tuşları, görünümü ve sıcaklık sınırlarını tek dosyaya kaydeder; başka bilgisayarda **Yedekten yükle** ile açılır. Cihazlar, yapılacaklar ve port yedeğe girmez. Yüklemeden önce dosyanın özeti gösterilir: program veya dosya açan, art arda tuşlara basan ve bu bilgisayarda çalışmayacak tuşlar ayrıca listelenir. Önceki ayarlar `config.yukleme-oncesi.json` dosyasında kalır, **Son yüklemeyi geri al** ile döner.
-
-## Tuşları cihazdan değiştirme
-
-Sağ alttaki **Düzenle**'ye dokun. Tuşa dokununca ayarları açılır, sürükleyince yeri değişir, **+ Ekle** yenisini açar. Her değişiklik hemen kaydedilir; bir önceki hali `config.yedek.json` dosyasında durur.
-
-Cihazdan uygulama, web sitesi, kısayol, medya, OBS ve başka sayfaya giden tuş eklenebilir. Klasör, dosya ve çok adımlı kısayollar yalnızca aşağıdaki gibi `config.json` ile eklenir.
-
-## Tuşları dosyadan değiştirme
-
-Sayfalar `config.json` dosyasındaki `pages` listesindedir. Her sayfada `name`, `columns` ve `buttons` bulunur. Kaydettiğinde cihazlar birkaç saniye içinde kendini yeniler.
-Port değişikliği için PanDeck'i yeniden başlat.
-
-| Alan | Anlamı | Örnek |
-|---|---|---|
-| `label` | Tuşun yazısı | `"Blender"` |
-| `app` | Başlat menüsündeki tam ad | `"Blender 5.3"` |
-| `open` | Dosya, klasör veya web adresi | `"https://youtube.com"`, `"D:\\Projeler"` |
-| `keys` | Kısayol (AutoHotkey yazımıyla) | `"^+s"` |
-| `obs` | OBS işlemi (aşağıda) | `"record"` |
-| `icon` | Simge adı veya tek bir harf/emoji | `"copy"` |
-| `page` | Bu adlı sayfaya geçer | `"Yayın"` |
-| `widget`, `option` | Widget (yukarıdaki tablo) | `"saat"` |
-| `w`, `h` | En (1-6) ve boy (1-4), kutu olarak | `2` |
-| `color` | `gri`, `kirmizi`, `turuncu`, `sari`, `yesil`, `turkuaz`, `mavi`, `mor`, `pembe` | `"mavi"` |
-| `mic` | Bütün mikrofonları kapatır/açar | `"hepsi"` |
-| `mute` | Bir programın sesini kapatır/açar | `"Spotify.exe"` |
-| `steps` | Birkaç işi sırayla yapar (aşağıda) | `[{ "app": "OBS Studio" }, { "wait": "2" }]` |
-| `share` | Programın ekran paylaşma düğmesine basar | `"Micup.exe"` |
-| `option` (`keys` ile) | Kısayolun gideceği program; başına `arka:` yazılırsa program arkadayken de gönderilir | `"arka:Micup.exe"` |
-| `repeat` | Basılı tutunca tekrarla | `true` |
-
-Her kutuda `app`, `open`, `keys`, `obs`, `mic`, `mute`, `share`, `page`, `widget` veya `steps` alanlarından yalnızca biri olmalı.
-
-**Kurulum:** Düzenle > + Ekle > Uygulama kur. Kurulu uygulamaların sayfasını ve eksik tuşlarını ekler; var olan tuşlara ve sahnelere dokunmaz. OBS'te WebSocket bağlantısını (OBS kapalıyken), Tekrar Oynatma Arabelleği ayarını ve hazır sahneleri de kurar. Micup ve Discord'un tuş atamaları dışarıdan yazılamaz; kılavuzdaki düğmeler, program tuş beklerken kısayolu gönderir.
-
-**Basılı tutunca ikinci iş:** Tuşa `"hold": { "label": "Sağırlaştır", "keys": "^+d" }` eklenirse kısa dokunuş tuşun kendi işini, yarım saniye basılı tutmak bu işi yapar. İçinde tuşlarla aynı alanlar kullanılır; `pc`, `widget` ve `wait` olamaz. İkinci işi olan tuşta `repeat` çalışmaz.
-
-**Sıralı işler:** `steps` listesinde en çok 12 adım olur ve sırayla yapılır. Adımlarda `app`, `open`, `keys`, `obs`, `output`, `mic`, `mute`, `share` ve `wait` (0.1-60 saniye) kullanılabilir. `mic`, `mute` ve OBS'in `record`, `mic`, `stream`, `replay`, `source` işlemlerine `"to": "ac"` veya `"to": "kapat"` eklenirse o anki durum ne olursa olsun aynı sonuç alınır. Bir adım olmazsa sıra durur. Güç işlemleri onay istediği için sıraya konamaz; `stream` ise sırada onaysız çalışır.
-
-```json
-{ "label": "Yayına başla", "icon": "start", "steps": [{ "app": "OBS Studio" }, { "obs": "scene", "scene": "Oyun" }, { "mic": "hepsi", "to": "ac" }, { "obs": "record", "to": "ac" }] }
-```
-
-Kısayol işaretleri: `^` Ctrl, `+` Shift, `!` Alt, `#` Windows. Özel tuşlar süslü parantezle yazılır: `{Enter}`, `{F5}`, `^{Tab}`.
-
-Tuş renkleri kendiliğinden gelir: uygulama tuşu simgesinin baskın rengini, hazır simgeli tuş işlev grubunun rengini alır (`web/app.js` içinde `HUES`).
-
-Hazır simgeler: `prev`, `play`, `next`, `volume-down`, `volume-up`, `mute`, `screenshot`, `copy`, `paste`, `desktop`, `scene`, `record`, `pause`, `mic`, `globe`, `folder`, `star`, `game`, `chat`, `music`, `code`, `save`, `undo`, `redo`, `search`, `left`, `right`, `cut`, `trim-left`, `trim-right`, `transition`, `trash`, `export`, `cursor`, `move`, `brush`, `eraser`, `lasso`, `crop`, `text`, `layer`, `transform`, `deselect`.
-
-## OBS tuşları
-
-Bir kez OBS'te **Araçlar > WebSocket Sunucu Ayarları > WebSocket sunucusunu etkinleştir** seçeneğini aç. Parola OBS'in kendi ayar dosyasından okunur.
-
-| `obs` | İşlem |
+| Sorun | Çözüm |
 |---|---|
-| `scene` | `scene` alanındaki sahneye geçer (ad OBS'tekiyle birebir aynı olmalı) |
-| `record` | Kaydı başlatır/durdurur |
-| `record-pause` | Kaydı duraklatır/sürdürür |
-| `stream` | Canlı yayını başlatır/bitirir, önce onay sorar |
-| `replay` | Son anları dosyaya kaydeder; tutma kapalıysa başlatır. OBS'te Ayarlar > Çıkış bölümünden Tekrar Oynatma Arabelleği etkin olmalı |
-| `source` | `source` alanındaki kaynağı gösterir/gizler; `scene` yazılmazsa o an açık olan sahnede |
-| `mic` | Mikrofonu kapatır/açar. Başka bir ses kaynağı için `input` alanına adını yaz |
+| Sayfa telefonda açılmıyor | İki cihaz aynı ağda olsun, misafir ağı kullanma. Windows Güvenlik Duvarı'nda PanDeck'e özel ağ izni ver. Bilgisayarda VPN varsa kapatıp dene. |
+| Dün açılıyordu, bugün açılmıyor | Bilgisayarın adresi değişmiş olabilir. Simgeye tıkla, yeni karekodu okut. |
+| Kod kabul edilmiyor | Bilgisayardaki kod sayfası açık kalsın ve o an görünen kodu gir. |
+| Kısayol çalışmıyor | Kısayolun gideceği program önde olsun. Yönetici olarak açılmış programlara tuş gönderilemez. |
+| OBS tuşları soluk | OBS açık olsun ve [WebSocket](#obsi-bağlama) etkin olsun. Sahne adı OBS'tekiyle aynı olmalı. |
+| Mikrofon veya kamera tuşu Micup'ta çalışmıyor | [Micup kısayolları](docs/ayarlar.md#micup) bölümüne bak. |
 
+Başka bir sorun için [kayıt aç](https://github.com/Pandaxsr/PanDeck/issues). `deckpanel.log` dosyası yardımcı olur, ama göndermeden önce içine bak. `config.json` ve özellikle `devices.json` dosyasını paylaşma; ikincisi cihazlarının erişimini taşır.
 
 ## Derleme
 
@@ -169,18 +164,17 @@ rustup default stable-x86_64-pc-windows-gnu
 ./derle.sh test   # testler
 ```
 
-## Düzen
-
 | Yol | İçerik |
 |---|---|
 | `src/` | Sunucu, eşleştirme, tuş işleri ve Windows bağlantıları (Rust) |
 | `web/` | Cihazda açılan arayüz; exe'nin içine gömülür |
 | `tools/` | Derleme yardımcıları: simge ve sürüm bilgisi, import denetimi |
+| `docs/` | Ayar dosyası kılavuzu ve görseller |
 
-Kendi `config.json` ve `devices.json` dosyalarını hata bildirimine ekleme; `devices.json` cihazlarının erişimini taşır.
-
-PanDeck; OBS, Discord, Micup, Adobe, Spotify ve adı geçen diğer ürünlerden bağımsızdır. Adlar yalnızca uyumluluğu anlatmak içindir.
+Kendi derlemeni dağıtacaksan `src/update.rs` içindeki adresi ve açık anahtarı değiştir.
 
 ## Lisans
 
 [MIT](LICENSE). Kullanılan Rust kütüphaneleri kendi lisanslarına tabidir.
+
+PanDeck; OBS, Discord, Micup, Adobe, Spotify ve adı geçen diğer ürünlerden bağımsızdır. Adlar yalnızca uyumluluğu anlatmak içindir. Ekran görüntülerindeki bütün bilgiler örnektir.
