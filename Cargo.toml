@@ -1,5 +1,6 @@
 [package]
 name = "pandeck"
+license = "MIT"
 version = "2.20.0"
 edition = "2021"
 description = "iPad ve iPhone'dan bilgisayar kontrol paneli"

@@ -166,3 +166,7 @@ rustup default stable-x86_64-pc-windows-gnu
 Kendi `config.json` ve `devices.json` dosyalarını hata bildirimine ekleme; `devices.json` cihazlarının erişimini taşır.
 
 PanDeck; OBS, Discord, Micup, Adobe, Spotify ve adı geçen diğer ürünlerden bağımsızdır. Adlar yalnızca uyumluluğu anlatmak içindir.
+
+## Lisans
+
+[MIT](LICENSE). Kullanılan Rust kütüphaneleri kendi lisanslarına tabidir.
