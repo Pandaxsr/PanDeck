@@ -25,7 +25,7 @@ Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan ba
 
 ## Neler yapar
 
-| | |
+| Özellik | Ne yapar |
 |---|---|
 | **Uygulama ve kısayol** | Program, klasör ve web sitesi açar; açık programa kısayol gönderir |
 | **OBS** | Sahne değiştirir; kaydı, yayını, kaynakları ve mikrofonu yönetir |
