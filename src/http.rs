@@ -22,6 +22,13 @@ impl Request {
     pub fn length(&self) -> usize { self.length }
 }
 
+#[cfg(test)]
+pub fn sample(head: &str, body: &str, ip: &str) -> Request {
+    let mut r = parse(head, ip.parse().unwrap()).unwrap();
+    r.body = body.into();
+    r
+}
+
 /// Gövdenin nerede bittiği tartışmalı olan istek kabul edilmez.
 fn parse(head: &str, ip: IpAddr) -> Option<Request> {
     let mut lines = head.split("\r\n");

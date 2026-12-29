@@ -4,7 +4,7 @@ use crate::config::{sha, text, Action, Button, Deck, Store};
 use crate::http::{self, Reply, Request};
 use crate::pair::Pairing;
 use crate::todo::Todo;
-use crate::{apps, front, jog, keys, look, mic, mixer, obs, output, pages, pc, power, setup, share, song, steps, weather, widget};
+use crate::{apps, config, front, jog, keys, look, mic, mixer, obs, output, pages, pc, power, setup, share, song, steps, update, weather, widget};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, TcpListener};
@@ -36,6 +36,7 @@ const FILES: &[(&str, &str, &[u8])] = &[
     ("/icon.png", "image/png", include_bytes!("../web/icon.png")),
 ];
 const LOCAL_PAGE: &[u8] = include_bytes!("../web/local.html");
+const MANAGE_PAGE: &[u8] = include_bytes!("../web/yonet.html");
 const JSON: &str = "application/json; charset=utf-8";
 /// Bir hata olsa bile panele yazı içinden veya dışarıdan betik giremez.
 const STRICT: &str = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
@@ -58,7 +59,7 @@ impl State {
         State { todo: Mutex::new(Todo::load(store.path.with_file_name("liste.json"))), port: store.deck.port, store: Mutex::new(store), pairing: Mutex::new(pairing), paused: AtomicBool::new(false),
             icons: Mutex::new(HashMap::new()), app_version: sha(&all)[..12].into() }
     }
-    fn deck(&self) -> Arc<Deck> {
+    pub fn deck(&self) -> Arc<Deck> {
         let mut s = self.store.held();
         s.sync();
         s.deck.clone()
@@ -119,12 +120,55 @@ fn own_host(host: &str, computer: &str) -> bool {
         || !computer.is_empty() && name.get(..computer.len()).is_some_and(|n| n.eq_ignore_ascii_case(computer)) && ["", ".local"].contains(&&name[computer.len()..])
 }
 
+/// Bu bilgisayardan ve doğrudan adresle (DNS yönlendirme saldırısına karşı) gelen istek.
+fn at_home(state: &State, req: &Request) -> bool {
+    req.ip.is_loopback() && ["127.0.0.1", "localhost"].iter().any(|h| req.header("host") == format!("{h}:{}", state.port))
+}
+
+/// Bilgisayardaki sayfaların kendi isteği: başka bir site bu başlığı izinsiz gönderemez.
+fn from_own_page(state: &State, req: &Request) -> bool { at_home(state, req) && req.header("x-deck-local") == "1" }
+
+/// Cihaz listesi ve yedekler. Ağdaki cihazlar, eşleşmiş olsalar bile, bunlara ulaşamaz.
+fn manage(state: &State, req: &Request, what: &str) -> Reply {
+    let done = |r: Result<(), String>| r.map_or_else(|e| error(400, &e), |_| reply(200, json!({ "ok": true })));
+    if req.method == "GET" {
+        return match what {
+            "cihazlar" => reply(200, json!({ "devices": state.pairing.held().list(), "undo": state.store.held().can_undo(), "app": update::OWN, "new": update::available(), "update": update::status(), "page": update::PAGE, "exe": std::env::current_exe().unwrap_or_default() })),
+            "yedek" => { let s = state.store.held(); s.export().map_or_else(|e| error(500, &e), |f| raw(JSON, f.into_bytes())) }
+            _ => error(404, "Bulunamadı"),
+        };
+    }
+    let Some(input) = body(req).filter(|_| req.method == "POST") else { return error(400, "Geçersiz istek") };
+    let id = input["id"].as_str().unwrap_or("");
+    match what {
+        "guncelle" => done(update::install(crate::tray::quit)),
+        "klasor" => done(std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_string_lossy().to_string())).ok_or("Klasör bulunamadı".to_string()).and_then(|d| apps::open(&d))),
+        "ad" => done(state.pairing.held().rename(id, input["name"].as_str().unwrap_or("")).map_err(String::from)),
+        "sil" => done(state.pairing.held().forget(id).map_err(String::from)),
+        "yukle" => {
+            let (new, view) = match config::inspect(input["file"].as_str().unwrap_or("")) { Ok(r) => r, Err(e) => return error(400, &e) };
+            if input["confirm"] != true { return reply(200, view); }
+            if let Err(e) = state.store.held().restore(new) { return error(500, &e); }
+            steps::stop();
+            crate::log("Ayarlar yedekten yüklendi.");
+            reply(200, view)
+        }
+        "geri-al" => {
+            if let Err(e) = state.store.held().undo() { return error(400, &e); }
+            steps::stop();
+            crate::log("Son yedek yüklemesi geri alındı.");
+            done(Ok(()))
+        }
+        _ => error(404, "Bulunamadı"),
+    }
+}
+
 /// Gövde okunmadan önceki denetim: adres, başka sitelerden gelen istekler ve boyut.
 fn gate(state: &State, req: &Request) -> Result<(), Reply> {
     let (host, origin) = (req.header("host"), req.header("origin"));
     if !own_host(host, &std::env::var("COMPUTERNAME").unwrap_or_default()) { return Err(error(403, "Paneli bilgisayarın IP adresiyle aç")); }
     if !origin.is_empty() && !origin.strip_prefix("http://").is_some_and(|o| o.eq_ignore_ascii_case(host)) { return Err(error(403, "Başka siteden istek kabul edilmez")); }
-    if req.length() <= 2000 { return Ok(()); }
+    if req.length() <= 2000 || req.url == "/api/yerel/yukle" && req.length() <= 900_000 && from_own_page(state, req) { return Ok(()); }
     if !state.pairing.held().known(req.header("x-deck-token")) { return Err(error(401, "Eşleştirme gerekli")); }
     if req.url == "/api/save" && req.length() <= 400_000 { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
 }
@@ -185,11 +229,12 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             };
         }
         if let Some((kind, body)) = url.strip_prefix("/covers/").and_then(song::cover_file) { return raw(kind, body); }
-        // Kodu gösteren sayfa: yalnızca bu bilgisayardan ve doğrudan adresle (DNS yönlendirme saldırısına karşı).
-        let own = [format!("127.0.0.1:{}", state.port), format!("localhost:{}", state.port)];
-        // Kod ekranını yalnızca o sayfanın kendisi açık tutabilir: başka bir site bu başlığı izinsiz gönderemez.
-        if (url == "/yerel" || url == "/api/yerel" && req.header("x-deck-local") == "1") && req.ip.is_loopback() && own.iter().any(|h| h == req.header("host")) {
+        if at_home(state, req) {
             if url == "/yerel" { return Reply { policy: LOCAL, ..raw(FILES[0].1, LOCAL_PAGE.to_vec()) }; }
+            if url == "/yonet" { return Reply { policy: LOCAL, ..raw(FILES[0].1, MANAGE_PAGE.to_vec()) }; }
+        }
+        // Kod ekranını yalnızca o sayfanın kendisi açık tutabilir.
+        if url == "/api/yerel" && from_own_page(state, req) {
             let list: Vec<String> = addresses().iter().map(|a| format!("http://{a}:{}", state.port)).collect();
             let remote = tailscale_address().map(|a| format!("http://{a}:{}", state.port));
             let mut p = state.pairing.held();
@@ -206,7 +251,12 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
         };
     }
     if !url.starts_with("/api/") { return error(404, "Bulunamadı"); }
-    if !state.pairing.held().known(req.header("x-deck-token")) { return error(401, "Eşleştirme gerekli"); }
+    if let Some(what) = url.strip_prefix("/api/yerel/") { return if from_own_page(state, req) { manage(state, req, what) } else { error(403, "Bu işlem yalnızca bilgisayarda yapılır") }; }
+    {
+        let (mut p, token) = (state.pairing.held(), req.header("x-deck-token"));
+        if !p.known(token) { return error(401, "Eşleştirme gerekli"); }
+        p.saw(token, req.header("x-deck-kind"), req.ip.to_string());
+    }
 
     match (get, post, url.as_str()) {
         (true, _, "/api/ping") => {
@@ -402,6 +452,31 @@ pub fn serve(listener: TcpListener, state: Arc<State>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Cihaz silme ve yedek yükleme ağdan, eşleşmiş bir cihazdan veya başka bir siteden yapılamaz.
+    #[test]
+    fn managed_only_at_home() {
+        let dir = std::env::temp_dir().join(format!("deck-yonet-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("config.json"), r##"{"port":8787,"look":{},"pages":[{"name":"A","buttons":[]}]}"##).unwrap();
+        std::fs::write(dir.join("devices.json"), json!([sha("t")]).to_string()).unwrap();
+        let state = Arc::new(State::new(Store::open(&dir).unwrap(), Pairing::load(dir.join("devices.json"))));
+        let ask = |line: &str, host: &str, extra: &str, body: &str, ip: &str| {
+            let r = http::sample(&format!("{line} HTTP/1.1\r\nHost: {host}\r\nX-Deck-Token: t{extra}"), body, ip);
+            gate(&state, &r).err().unwrap_or_else(|| handle(&state, &r)).status
+        };
+        let (own, mark) = ("127.0.0.1:8787", "\r\nX-Deck-Local: 1");
+        let sil = json!({ "id": &sha("t")[..16] }).to_string();
+        for (line, body) in [("GET /api/yerel/cihazlar", ""), ("GET /api/yerel/yedek", ""), ("POST /api/yerel/sil", sil.as_str()), ("POST /api/yerel/ad", sil.as_str()), ("POST /api/yerel/yukle", "{}"), ("POST /api/yerel/geri-al", "{}")] {
+            for (host, extra, ip) in [(own, mark, "192.168.1.5"), ("192.168.1.5:8787", mark, "192.168.1.5"), ("192.168.1.5:8787", mark, "127.0.0.1"), (own, "", "127.0.0.1"), ("127.0.0.1:1", mark, "127.0.0.1")] {
+                assert_eq!(ask(line, host, extra, body, ip), 403, "{line} {host} {extra} {ip}");
+            }
+        }
+        assert_eq!((ask("GET /yonet", own, "", "", "192.168.1.5"), ask("GET /yonet", own, "", "", "127.0.0.1")), (404, 200));
+        let big = format!("{mark}\r\nContent-Length: 5000");
+        assert_eq!((ask("POST /api/yerel/yukle", own, &big, "{}", "192.168.1.5"), ask("GET /api/ping", own, "", "", "192.168.1.5")), (400, 200));
+        assert_eq!((ask("POST /api/yerel/sil", own, mark, &sil, "127.0.0.1"), ask("GET /api/ping", own, "", "", "192.168.1.5")), (200, 401));
+        let _ = std::fs::remove_dir_all(dir);
+    }
     #[test]
     fn only_own_addresses() {
         for ok in ["192.168.1.5:8787", "localhost:8787", "127.0.0.1", "[::1]:8787", "MASA:8787", "masa.local:8787"] { assert!(own_host(ok, "Masa"), "{ok}"); }

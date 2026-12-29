@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PanDeck · Cihazlar ve yedek</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.png">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 48px 24px; background: #0f1115; color: #f3f4f7; font: 17px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { margin: 0 0 32px; font-size: 34px; line-height: 1.15; }
+h2 { margin: 40px 0 6px; font-size: 22px; }
+p { margin: 0 0 16px; color: #b9bdc9; max-width: 62ch; }
+a { color: #ffc37a; border-radius: 4px; }
+ul { margin: 0; padding: 0; list-style: none; }
+#list li { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 14px 18px; margin-bottom: 8px; background: #1a1d24; border-radius: 16px; }
+.who { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.who b { display: block; font-weight: 600; }
+.who small { color: #a4a9b6; font-size: 15px; }
+.on { color: #8fe3a4; }
+button, .file { height: 42px; padding: 0 18px; border: 0; border-radius: 12px; background: #353a46; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+button:hover { background: #424858; }
+button.main { background: #ffb45e; color: #17130c; font-weight: 600; }
+button.main:hover { background: #ffc37a; }
+button.bad { background: #b3323f; }
+button.bad:hover { background: #c9404e; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+input[type=text] { flex: 1 1 200px; min-width: 0; height: 42px; padding: 0 14px; border: 1px solid #555b6b; border-radius: 12px; background: #0f1115; color: #fff; font: inherit; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+#preview { margin-top: 18px; padding: 20px; background: #1a1d24; border-radius: 16px; }
+#preview h3 { margin: 0 0 6px; font-size: 18px; }
+#preview ul { margin: 0 0 16px; padding: 0; color: #d3d6de; font-size: 15px; max-height: 190px; overflow: auto; overflow-wrap: anywhere; }
+#preview .warn { color: #ffc37a; }
+#note { min-height: 26px; margin-top: 18px; }
+#note.err { color: #ff9aa4; }
+.by { margin: 14px 0 0; font-size: 15px; }
+button.link { height: auto; padding: 0; border-radius: 4px; background: none; color: #ffc37a; font-size: inherit; text-decoration: underline; }
+#own { margin-top: 40px; font-size: 15px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cihazlar ve yedek</h1>
+  <div id="note" role="status"></div>
+
+  <section id="new" hidden>
+    <h2 id="newTitle"></h2>
+    <p id="newText">Tuşların, cihazların ve ayarların yerinde kalır. Panel yaklaşık yarım dakika kapanıp kendiliğinden açılır.</p>
+    <div class="row"><button type="button" class="main" id="update">Güncelle</button></div>
+    <p class="by">Düğme çalışmazsa <a id="get" target="_blank" rel="noopener noreferrer">indirme sayfasından</a> PanDeck.exe dosyasını al, panelden çık ve <button type="button" class="link" id="folder">programın klasörüne</button> <b id="exeName"></b> adıyla koyup aç.</p>
+  </section>
+
+  <h2>Eşleşmiş cihazlar</h2>
+  <p>Sildiğin cihaz paneli kullanamaz; yeniden bağlanmak için kod girmesi gerekir. <a href="/yerel">Yeni cihaz ekle</a></p>
+  <ul id="list"></ul>
+
+  <h2>Tuşların yedeği</h2>
+  <p>Yedekte sayfalar, tuşlar, görünüm ve sıcaklık sınırları bulunur. Cihazlar ve yapılacaklar listesi yoktur. Tuşlarında kişisel adres veya klasör varsa dosyada da görünür.</p>
+  <div class="row">
+    <button type="button" class="main" id="save">Yedeği indir</button>
+    <button type="button" id="pick">Yedekten yükle</button>
+    <button type="button" id="undo" hidden>Son yüklemeyi geri al</button>
+  </div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <div id="preview" hidden></div>
+  <p id="own"></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let shown = '', updating = '', busy = null; // busy: adı yazılan veya silinmesi sorulan cihaz
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function button(text, cls, run) { const b = el('button', text, cls); b.type = 'button'; b.onclick = run; return b; }
+function note(text, bad) { $('note').textContent = text; $('note').className = bad ? 'err' : ''; }
+async function call(what, input) {
+  const r = await fetch('/api/yerel/' + what, { method: input ? 'POST' : 'GET', headers: { 'X-Deck-Local': '1' }, body: input ? JSON.stringify(input) : undefined })
+    .catch(() => { throw new Error('PanDeck kapalı. Saatin yanındaki simge yoksa programı yeniden aç.'); });
+  if (what === 'yedek' && r.ok) return r.blob();
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'İşlem yapılamadı.');
+  return d;
+}
+const attempt = (run) => async () => { try { await run(); } catch (e) { note(e.message, true); } };
+
+function when(t) {
+  if (!t) return 'Henüz görülmedi';
+  const m = Math.floor((Date.now() / 1000 - t) / 60);
+  if (m < 1) return 'Az önce görüldü';
+  if (m < 60) return m + ' dakika önce görüldü';
+  if (m < 1440) return Math.floor(m / 60) + ' saat önce görüldü';
+  return new Date(t * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' günü görüldü';
+}
+function row(d, i) {
+  const li = el('li'), name = d.name || d.kind || 'Adsız cihaz ' + (i + 1);
+  const back = () => { busy = null; shown = ''; tick(); };
+  if (busy && busy.id === d.id && busy.mode === 'ad') {
+    const input = el('input'); input.type = 'text'; input.maxLength = 30; input.value = d.name; input.placeholder = d.kind || 'Örneğin salon iPad'; input.setAttribute('aria-label', 'Cihazın adı');
+    const save = attempt(async () => { await call('ad', { id: d.id, name: input.value }); note('Ad kaydedildi.'); back(); });
+    input.onkeydown = (e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') back(); };
+    li.append(input, button('Kaydet', 'main', save), button('Vazgeç', '', back));
+    setTimeout(() => input.focus());
+    return li;
+  }
+  const who = el('div', '', 'who'), small = el('small');
+  who.append(el('b', name), small);
+  if (d.on) small.append(el('span', 'Şu an bağlı', 'on')); else small.append(when(d.seen));
+  const more = [d.name && d.kind, d.ip === '127.0.0.1' ? 'bu bilgisayardaki tarayıcı' : d.ip, d.added && new Date(d.added * 1000).toLocaleDateString('tr-TR') + ' tarihinde eklendi'].filter(Boolean);
+  if (more.length) small.append(' · ' + more.join(' · '));
+  li.append(who);
+  if (busy && busy.id === d.id) {
+    const no = button('Vazgeç', '', back);
+    li.append(button('Evet, sil', 'bad', attempt(async () => { await call('sil', { id: d.id }); note(name + ' silindi.'); back(); })), no);
+    setTimeout(() => no.focus());
+  } else {
+    const start = (mode) => () => { busy = { id: d.id, mode }; shown = ''; tick(); };
+    const a = button('Ad ver', '', start('ad')), b = button('Sil', '', start('sil'));
+    a.setAttribute('aria-label', name + ': ad ver'); b.setAttribute('aria-label', name + ': sil');
+    li.append(a, b);
+  }
+  return li;
+}
+async function tick() {
+  try {
+    const d = await call('cihazlar');
+    if ($('note').textContent.startsWith('PanDeck kapalı')) note('');
+    if (updating && d.app !== updating) { updating = ''; note('PanDeck ' + d.app + ' sürümüne güncellendi.'); }
+    else if (updating && d.update.text) { note(d.update.text, !d.update.busy); if (!d.update.busy) updating = ''; }
+    else if (updating && !d.new) { note('Panel yeniden açıldı ama sürüm değişmedi. Eski sürüm çalışıyor.', true); updating = ''; }
+    $('update').disabled = !!updating || d.update.busy;
+    $('undo').hidden = !d.undo;
+    $('new').hidden = !d.new;
+    if (d.new) { $('newTitle').textContent = 'Yeni sürüm: PanDeck ' + d.new; $('get').href = d.page; $('exeName').textContent = d.exe.split('\\').pop(); }
+    $('own').textContent = 'PanDeck ' + d.app + ' · ' + d.exe;
+    const key = JSON.stringify([d.devices.map((x) => [x.id, x.name, x.kind, x.ip, x.on, x.on || when(x.seen)]), busy]);
+    if (key === shown || busy && shown) return; // yazarken veya sorarken liste yerinden oynamasın
+    shown = key;
+    $('list').replaceChildren(...(d.devices.length ? d.devices.map(row) : [el('li', 'Henüz eşleşen cihaz yok.')]));
+  } catch (e) { if (updating) note('Panel yeniden açılıyor…'); else note(e.message, true); }
+}
+
+$('save').onclick = attempt(async () => {
+  const a = el('a'), t = new Date(), two = (n) => String(n).padStart(2, '0');
+  a.href = URL.createObjectURL(await call('yedek'));
+  a.download = 'PanDeck-yedek-' + t.getFullYear() + '-' + two(t.getMonth() + 1) + '-' + two(t.getDate()) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  note('Yedek, tarayıcının indirilenler klasörüne kaydedildi.');
+});
+$('undo').onclick = attempt(async () => { await call('geri-al', {}); $('preview').hidden = true; note('Son yükleme geri alındı. Yeniden basarsan yüklenen tuşlar geri gelir.'); tick(); });
+$('update').onclick = attempt(async () => { const d = await call('cihazlar'); await call('guncelle', {}); updating = d.app; $('update').disabled = true; note('Güncelleme başladı…'); });
+$('folder').onclick = attempt(async () => { await call('klasor', {}); });
+$('pick').onclick = () => $('file').click();
+$('file').onchange = attempt(async () => {
+  const f = $('file').files[0];
+  $('file').value = '';
+  if (!f) return;
+  $('preview').hidden = true;
+  if (f.size > 400000) throw new Error('Dosya çok büyük; bu bir PanDeck yedeği olmayabilir.');
+  const file = await f.text(), d = await call('yukle', { file });
+  const box = $('preview'), list = (title, items, cls) => { if (!items.length) return; const u = el('ul'); u.append(...items.map((x) => el('li', x))); box.append(el('h3', title, cls), u); };
+  box.replaceChildren(el('h3', f.name), el('p', d.pages.length + ' sayfa, ' + d.buttons + ' tuş: ' + d.pages.join(', ') + '. Şimdiki sayfaların ve tuşların yerine geçer; sonra geri alabilirsin.'));
+  list('Bu tuşlar dosya veya program açıyor ya da art arda tuşlara basıyor. Dosyayı başkasından aldıysan yüklemeden önce bak:', d.special, 'warn');
+  list('Bu bilgisayarda çalışmayacak tuşlar:', d.missing);
+  const buttons = el('div', '', 'row');
+  buttons.append(button('Yükle', 'main', attempt(async () => { await call('yukle', { file, confirm: true }); box.hidden = true; note('Yedek yüklendi. Cihazlar birkaç saniyede yenilenir.'); tick(); })), button('Vazgeç', '', () => { box.hidden = true; }));
+  box.append(buttons);
+  box.hidden = false;
+  note('');
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+tick(); setInterval(() => { if (!document.hidden || updating) tick(); }, 2000);
+</script>
+</body>
+</html>

@@ -7,6 +7,11 @@ target/
 config*.json
 devices.json
 liste.json
+cihazlar.json
+PanDeck-yedek*.json
 port.txt
+*.key
+imza-anahtari/
+*.imza
 data/
 .env*

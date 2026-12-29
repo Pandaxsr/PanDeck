@@ -22,6 +22,7 @@ mod song;
 mod steps;
 mod todo;
 mod tray;
+mod update;
 mod weather;
 mod widget;
 
@@ -53,6 +54,7 @@ fn data_dir() -> PathBuf {
 
 fn start() -> Result<(), String> {
     let dir = data_dir();
+    if update::command(&dir) { return Ok(()); }
     std::fs::create_dir_all(&dir).map_err(|e| format!("Ayar klasörü açılamadı: {e}"))?;
     apps::init_com();
 
@@ -72,6 +74,7 @@ fn start() -> Result<(), String> {
     std::panic::set_hook(Box::new(|p| log(&format!("Beklenmeyen hata: {p}"))));
     log(concat!("PanDeck ", env!("CARGO_PKG_VERSION")));
     if replaced { log("Çalışan diğer sürüm kapatıldı."); }
+    match update::result() { Some(true) => log("Güncelleme tamamlandı."), Some(false) => log("Yeni sürüm açılamadı, eski sürüm geri getirildi."), None => {} }
 
     apps::refresh();
     let store = config::Store::open(&dir).map_err(|e| format!("config.json okunamadı:\n{e}\n\nDosya: {}", dir.join("config.json").display()))?;

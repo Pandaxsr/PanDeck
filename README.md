@@ -2,9 +2,9 @@
 
 iPad, iPhone veya başka bir telefonu Windows bilgisayar için tuş paneline çevirir. Tek bir `PanDeck.exe` çalışır, cihaz tarayıcıdan bağlanır; hesap veya bulut gerekmez. Uygulama açma, kısayollar, ses, OBS, çalan şarkı, bilgisayar bilgileri ve sıralı işler tek dokunuşla yapılır.
 
-Hazır exe yayımlanmıyor; [kaynaktan derle](#derleme). Sonra `PanDeck.exe` dosyasını kalıcı bir klasöre koy ve aç. Açılan sayfadaki karekodu telefon veya iPad ile okut, kodu gir.
+[PanDeck.exe dosyasını indir](https://github.com/Pandaxsr/PanDeck/releases/latest), kalıcı bir klasöre koy ve aç. Exe ücretli bir Windows imzası taşımadığı için Windows ilk açılışta uyarabilir; istersen [kaynaktan derle](#derleme). Açılan sayfadaki karekodu telefon veya iPad ile okut, kodu gir.
 
-Saatin yanındaki simgeye **sol tık** adresi ve kodu, **sağ tık** menüyü açar: Duraklat, Windows ile başlat, ayar klasörü, cihazları sil, çıkış.
+Saatin yanındaki simgeye **sol tık** adresi ve kodu, **sağ tık** menüyü açar: Cihazlar ve yedek, Duraklat, Windows ile başlat, yeni sürümü haber ver, ayar klasörü, bütün cihazları sil, çıkış.
 
 Ayarlar `%APPDATA%\DeckPanel` klasöründedir (programın eski adı; `config.json`, günlük: `deckpanel.log`). İlk açılışta exe'nin yanında `config.json` varsa oradaki tuşlar ve eşleşmeler içeri alınır. Başkasına yalnızca exe'yi ver; `data/devices.json` senin cihazlarının erişimini taşır.
 
@@ -12,7 +12,8 @@ Ayarlar `%APPDATA%\DeckPanel` klasöründedir (programın eski adı; `config.jso
 
 - Yeni cihaz yalnızca bilgisayarda kod ekranı açıkken eşleşir. Beş yanlış denemede kod değişir ve bir dakika beklenir.
 - Yalnızca yerel ağdan bağlantı kabul edilir. Bağlantı sayısı, istek boyutu ve süresi sınırlıdır; başka sitelerden ve başka alan adlarından gelen istekler reddedilir.
-- Eşleşmiş bir cihaz bilgisayara tuş gönderebilir; kaybolan veya elden çıkan cihaz için simgeye sağ tıklayıp **Eşleşmiş cihazları sil** de.
+- Eşleşmiş bir cihaz bilgisayara tuş gönderebilir; kaybolan veya elden çıkan cihaz için simgeye sağ tıklayıp **Cihazlar ve yedek** sayfasından yalnızca onu sil. Cihazların adı ve son görülme zamanı `cihazlar.json` dosyasındadır.
+- Cihaz silme ve yedek yükleme yalnızca bilgisayarın kendisinden yapılır; eşleşmiş bir telefon bunlara ulaşamaz.
 - Bağlantı şifreli değildir (`http`). Tanımadığın kişilerin bulunduğu ağlarda (kafe, okul, otel) paneli kullanma: simgeye sağ tıklayıp **Çıkış** de. **Duraklat** yeterli değildir.
 
 ## Evin dışından kullanma
@@ -80,6 +81,19 @@ Güç tuşları (dosyada `"power": "lock"`, `"sleep"` veya `"shutdown"`) basınc
 Sıcaklık uyarısı: işlemci veya ekran kartı 10 saniye sınırda kalırsa açık her panelin üstünde uyarı çıkar, 5 derece altına inip 10 saniye kalınca kalkar. **Tamam** denen uyarı o cihazda en az 10 dakika yinelenmez. Sınırlar bilgisayar ekranından seçilir (dosyada `"alert": { "cpu": 95, "gpu": 85 }`, `0` kapatır). Ekran kartı boştayken sıcaklığı sorulmaz ki uyuyabilsin.
 
 Alttaki kaydırıcı simgesi ses ekranını açar: genel ses ve o sırada ses açmış programlar. Çubuğu sağa sola sürükle, yandaki simge sesi kapatır. Liste kendiliğinden güncellenir. Üstte o anda çalan şarkı, kapağı ve kontrolleri görünür (Spotify, tarayıcılar ve Windows medya denetimlerini kullanan oynatıcılar).
+
+## Yeni sürüm
+
+Panel açılışta ve günde bir kez GitHub'daki [sürümler](https://github.com/Pandaxsr/PanDeck/releases) sayfasına bakar ve yeni sürüm varsa saatin yanında haber verir. Habere tıklayıp **Güncelle** deyince yeni sürümü indirir, kurar ve kendini yeniden açar; basmadan hiçbir şey indirilmez. Düğme yalnızca bilgisayarda vardır.
+
+- Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur (`PanDeck.imza`). İmza sürüm numarasını da kapsar, eski bir sürüm yeni diye kurulamaz.
+- Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir. Önceki exe, programın yanında `-onceki.exe` adıyla kalır.
+- İstek GitHub'a gider ve bilgisayarın IP adresinden başka kişisel bilgi taşımaz. Kapatmak için simgeye sağ tıklayıp **Yeni sürümü haber ver** işaretini kaldır (dosyada `"updates": false`).
+- Kendi derlemeni dağıtacaksan `src/update.rs` içindeki adresi ve açık anahtarı değiştir.
+
+## Yedek
+
+**Cihazlar ve yedek > Yedeği indir** sayfaları, tuşları, görünümü ve sıcaklık sınırlarını tek dosyaya kaydeder; başka bilgisayarda **Yedekten yükle** ile açılır. Cihazlar, yapılacaklar ve port yedeğe girmez. Yüklemeden önce dosyanın özeti gösterilir: program veya dosya açan, art arda tuşlara basan ve bu bilgisayarda çalışmayacak tuşlar ayrıca listelenir. Önceki ayarlar `config.yukleme-oncesi.json` dosyasında kalır, **Son yüklemeyi geri al** ile döner.
 
 ## Tuşları cihazdan değiştirme
 

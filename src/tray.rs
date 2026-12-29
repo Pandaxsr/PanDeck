@@ -1,6 +1,6 @@
 //! Saatin yanındaki simge, menüsü ve Windows ile başlatma.
 use crate::Lock;
-use crate::{apps, server::State};
+use crate::{apps, server::State, update};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
@@ -23,11 +23,19 @@ const AUTOSTART: usize = 3;
 const FOLDER: usize = 4;
 const FORGET: usize = 5;
 const QUIT: usize = 6;
+const MANAGE: usize = 7;
+const UPDATE: usize = 8;
+const UPDATES: usize = 9;
+const FOUND: u32 = WM_APP + 2; // yeni sürüm bulundu
 
 struct Tray { state: Arc<State>, dir: PathBuf, icon: HICON, taskbar_created: u32 }
 unsafe impl Send for Tray {}
 unsafe impl Sync for Tray {}
 static TRAY: OnceLock<Tray> = OnceLock::new();
+static WINDOW: OnceLock<isize> = OnceLock::new();
+
+/// Menüdeki Çıkış ile aynı.
+pub fn quit() { if let Some(w) = WINDOW.get() { unsafe { let _ = PostMessageW(Some(HWND(*w as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)); } } }
 
 pub fn alert(message: &str) {
     crate::log(message);
@@ -67,6 +75,9 @@ pub fn single_instance(dir: &Path) -> Option<HANDLE> {
 
 pub fn show_page(port: u16) -> Result<(), String> { apps::open(&format!("http://127.0.0.1:{port}/yerel")) }
 
+/// Cihaz listesi ve yedekler.
+fn show_manage(port: u16) { let _ = apps::open(&format!("http://127.0.0.1:{port}/yonet")); }
+
 fn exe() -> String { std::env::current_exe().map(|p| format!("\"{}\"", p.display())).unwrap_or_default() }
 
 fn autostart() -> Option<String> {
@@ -94,18 +105,41 @@ fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
     d
 }
 
+/// Saatin yanında bir kez beliren haber; tıklanınca Güncelle düğmesinin olduğu sayfa açılır.
+fn tell_update(hwnd: HWND) {
+    let Some(v) = update::available() else { return };
+    balloon(hwnd, &format!("PanDeck {v} çıktı"), "Güncellemek için buraya tıkla.");
+}
+
+fn balloon(hwnd: HWND, title: &str, text: &str) {
+    let mut d = icon_data(hwnd);
+    d.uFlags |= NIF_INFO;
+    d.dwInfoFlags = NIIF_INFO;
+    let fill = |to: &mut [u16], from: &str| { let last = to.len() - 1; for (t, f) in to[..last].iter_mut().zip(from.encode_utf16()) { *t = f; } };
+    fill(&mut d.szInfoTitle, title);
+    fill(&mut d.szInfo, text);
+    unsafe { let _ = Shell_NotifyIconW(NIM_MODIFY, &d); }
+}
+
 unsafe fn menu(hwnd: HWND) {
     let t = TRAY.get().unwrap();
     let Ok(menu) = CreatePopupMenu() else { return };
     let paused = t.state.paused.load(Ordering::Relaxed);
     let check = |on: bool| if on { MF_CHECKED } else { MF_UNCHECKED };
+    if let Some(v) = update::available() {
+        let _ = AppendMenuW(menu, MF_STRING, UPDATE, &HSTRING::from(format!("PanDeck {v} sürümüne güncelle")));
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+    }
+    let updates = t.state.deck().updates;
     let _ = AppendMenuW(menu, MF_STRING, SHOW, w!("Adres ve kod"));
+    let _ = AppendMenuW(menu, MF_STRING, MANAGE, w!("Cihazlar ve yedek"));
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
     let _ = AppendMenuW(menu, MF_STRING | check(paused), PAUSE, w!("Duraklat"));
     let _ = AppendMenuW(menu, MF_STRING | check(autostart().is_some()), AUTOSTART, w!("Windows ile başlat"));
+    let _ = AppendMenuW(menu, MF_STRING | check(updates), UPDATES, w!("Yeni sürümü haber ver"));
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
     let _ = AppendMenuW(menu, MF_STRING, FOLDER, w!("Ayar klasörünü aç"));
-    let _ = AppendMenuW(menu, MF_STRING, FORGET, w!("Eşleşmiş cihazları sil…"));
+    let _ = AppendMenuW(menu, MF_STRING, FORGET, w!("Bütün cihazları sil…"));
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
     let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Çıkış"));
     let _ = SetMenuDefaultItem(menu, SHOW as u32, 0);
@@ -116,6 +150,9 @@ unsafe fn menu(hwnd: HWND) {
     let _ = DestroyMenu(menu);
     match chosen {
         SHOW => { let _ = show_page(t.state.port); }
+        MANAGE => show_manage(t.state.port),
+        UPDATE => show_manage(t.state.port),
+        UPDATES => { let saved = t.state.store.held().save_updates(!updates); if let Err(e) = saved { alert(&e); } }
         PAUSE => {
             t.state.paused.store(!paused, Ordering::Relaxed);
             let _ = Shell_NotifyIconW(NIM_MODIFY, &icon_data(hwnd));
@@ -137,10 +174,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
             match lp.0 as u32 {
                 WM_LBUTTONUP => { let _ = show_page(TRAY.get().unwrap().state.port); }
                 WM_RBUTTONUP => menu(hwnd),
+                NIN_BALLOONUSERCLICK => show_manage(TRAY.get().unwrap().state.port),
                 _ => {}
             }
             LRESULT(0)
         }
+        FOUND => { tell_update(hwnd); LRESULT(0) }
         WM_DESTROY => {
             let _ = Shell_NotifyIconW(NIM_DELETE, &icon_data(hwnd));
             PostQuitMessage(0);
@@ -168,6 +207,14 @@ pub fn run(state: Arc<State>, dir: PathBuf) -> Result<(), String> {
         RegisterClassW(&class);
         let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), class.lpszClassName, &title, WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance), None).map_err(|e| e.to_string())?;
         if !Shell_NotifyIconW(NIM_ADD, &icon_data(hwnd)).as_bool() { crate::log("Simge eklenemedi; Gezgin açılınca yeniden denenecek."); }
+        let _ = WINDOW.set(hwnd.0 as isize);
+        match update::result() {
+            Some(true) => balloon(hwnd, "PanDeck güncellendi", concat!("Artık ", env!("CARGO_PKG_VERSION"), " sürümü çalışıyor.")),
+            Some(false) => balloon(hwnd, "Güncelleme yapılamadı", "Yeni sürüm açılmadı, eski sürüm geri getirildi."),
+            None => {}
+        }
+        let (window, state) = (hwnd.0 as isize, TRAY.get().unwrap().state.clone());
+        update::watch(move || state.deck().updates, move || { let _ = PostMessageW(Some(HWND(window as *mut _)), FOUND, WPARAM(0), LPARAM(0)); });
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&msg);

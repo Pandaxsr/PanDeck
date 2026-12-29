@@ -206,11 +206,14 @@
   try { pinned = localStorage.getItem('deckPinned') === '1'; } catch (e) {}
   try { token = localStorage.getItem('deckToken'); } catch (e) {}
 
+  // Bilgisayardaki cihaz listesinde görünen tür. iPad kendini Mac olarak tanıtır.
+  var agent = navigator.userAgent, kind = /iPhone|iPod/.test(agent) ? 'iPhone' : /iPad/.test(agent) || /Macintosh/.test(agent) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(agent) ? 'Android' : 'Bilgisayar';
+
   function call(method, url, body, done) {
     var x = new XMLHttpRequest();
     x.open(method, url, true);
     x.timeout = 10000;
-    if (token) x.setRequestHeader('X-Deck-Token', token);
+    if (token) { x.setRequestHeader('X-Deck-Token', token); x.setRequestHeader('X-Deck-Kind', kind); }
     if (body) x.setRequestHeader('Content-Type', 'application/json');
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;

@@ -44,7 +44,7 @@ pub struct Button { pub id: String, pub source: Obj, pub action: Action, pub ico
 pub struct Page { pub name: String, pub auto: String, pub columns: u64, pub buttons: Vec<Button> }
 
 #[derive(Clone)]
-pub struct Deck { pub title: String, pub port: u16, pub pages: Vec<Page>, pub version: String, pub alert: [u32; 2], pub look: Look }
+pub struct Deck { pub title: String, pub port: u16, pub pages: Vec<Page>, pub version: String, pub alert: [u32; 2], pub updates: bool, pub look: Look }
 
 impl Deck {
     pub fn buttons(&self) -> impl Iterator<Item = &Button> { self.pages.iter().flat_map(|p| &p.buttons) }
@@ -202,7 +202,10 @@ impl Button {
 
 /// Okunan ayarlar her zaman sayfalıdır; sayfasız eski dosya tek sayfa sayılır (ikinci değer true).
 fn read(path: &Path) -> Result<(Obj, bool), String> {
-    let raw = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)
+}
+
+fn parse(raw: &str) -> Result<(Obj, bool), String> {
     let mut raw = match serde_json::from_str(raw.trim_start_matches('\u{feff}')) {
         Ok(Value::Object(o)) => o,
         Ok(_) => return Err("dosya { ile başlamalı".into()),
@@ -217,6 +220,35 @@ fn read(path: &Path) -> Result<(Obj, bool), String> {
     let pages = raw["pages"].as_array().filter(|p| !p.is_empty()).ok_or("\"pages\" en az bir sayfa içermeli")?;
     if let Some(i) = pages.iter().position(|p| !p["buttons"].is_array()) { return Err(format!("{}. sayfada \"buttons\" listesi yok", i + 1)); }
     Ok((raw, old))
+}
+
+/// Yedekten geri alınan alanlar. Port bilgisayara özeldir, olduğu gibi kalır.
+const KEPT: [&str; 4] = ["title", "look", "alert", "pages"];
+const BEFORE: &str = "config.yukleme-oncesi.json";
+
+/// Yedek dosyasını uygulamadan inceler: geri alınacak alanlar ve kullanıcıya gösterilecek özet.
+/// Dosya başkasından gelmiş olabilir; program açan ve birden çok tuşa basan işler ayrıca listelenir.
+pub fn inspect(file: &str) -> Result<(Obj, Value), String> {
+    let (mut raw, _) = parse(file).map_err(|e| format!("Bu dosya bir PanDeck yedeği değil: {e}"))?;
+    raw.retain(|k, _| KEPT.contains(&k.as_str()));
+    let lists: Vec<&Vec<Value>> = raw["pages"].as_array().into_iter().flatten().filter_map(|p| p["buttons"].as_array()).collect();
+    if lists.len() > 100 || lists.iter().map(|l| l.len()).sum::<usize>() > 1200 { return Err("Dosyada çok fazla sayfa veya tuş var".into()); }
+    if lists.iter().any(|l| l.iter().any(|b| !b.is_object())) { return Err("Dosyada geçersiz bir tuş var".into()); }
+    let (mut missing, mut special, mut count) = (vec![], vec![], 0);
+    for b in lists.into_iter().flatten().filter_map(Value::as_object) {
+        count += 1;
+        let made = Button::new(0, b.clone());
+        for job in std::iter::once(&made).chain(made.hold.as_deref()) {
+            if let Action::Broken(why) = &job.action { missing.push(format!("{}: {why}", text(b, "label"))); }
+            for s in std::iter::once(&job.source).chain(job.steps()) {
+                let v = text(s, kind_of(s));
+                if match kind_of(s) { "open" => !is_web(v), "keys" => !keys::is_single_chord(v), _ => false } { special.push(format!("{}: {v}", text(b, "label"))); }
+            }
+        }
+    }
+    let pages: Vec<&str> = raw["pages"].as_array().into_iter().flatten().map(|p| p["name"].as_str().unwrap_or("Sayfa")).collect();
+    let view = json!({ "pages": pages, "buttons": count, "missing": missing, "special": special });
+    Ok((raw, view))
 }
 
 fn limit(v: u64) -> u32 { if v == 0 { 0 } else { v.clamp(40, 105) as u32 } }
@@ -235,8 +267,9 @@ fn build(raw: &Obj) -> Deck {
     Deck {
         title: raw.get("title").and_then(Value::as_str).unwrap_or("PanDeck").into(),
         port: raw.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p > 0).unwrap_or(8787),
-        version: { let mut r = raw.clone(); r.shift_remove("alert"); sha(&Value::Object(r).to_string())[..12].into() }, // uyarı sınırı tuşları değiştirmez
+        version: { let mut r = raw.clone(); r.shift_remove("alert"); r.shift_remove("updates"); sha(&Value::Object(r).to_string())[..12].into() }, // uyarı sınırı tuşları değiştirmez
         alert: ["cpu", "gpu"].map(|k| raw.get("alert").and_then(|a| a[k].as_u64())).iter().zip(pc::LIMITS).map(|(v, d)| v.map_or(d, limit)).collect::<Vec<_>>().try_into().unwrap(),
+        updates: raw.get("updates") != Some(&Value::Bool(false)),
         look: Look::read(raw.get("look")),
         pages,
     }
@@ -324,6 +357,16 @@ impl Store {
         Ok(())
     }
 
+    /// Yeni sürüm haberi açık mı.
+    pub fn save_updates(&mut self, on: bool) -> Result<(), String> {
+        let (mut raw, _) = read(&self.path)?;
+        raw.insert("updates".into(), on.into());
+        write(&self.path, &raw, "")?;
+        self.stamp = modified(&self.path);
+        self.deck = build(&raw).into();
+        Ok(())
+    }
+
     pub fn save_look(&mut self, input: &Value) -> Result<(), String> {
         let look = Look::check(input)?;
         let (mut raw, _) = read(&self.path)?;
@@ -332,6 +375,32 @@ impl Store {
         self.stamp = modified(&self.path);
         self.deck = build(&raw).into();
         Ok(())
+    }
+
+    /// Yedekleme sayfasının indirdiği dosya; config.json ile aynı düzendedir.
+    pub fn export(&self) -> Result<String, String> {
+        let (mut raw, _) = read(&self.path)?;
+        raw.retain(|k, _| KEPT.contains(&k.as_str()));
+        Ok(format(&raw))
+    }
+
+    /// Yedeği uygular. Şimdiki ayarlar önce ayrı bir dosyaya kopyalanır; bozuk olsalar da yükleme yapılabilir.
+    pub fn restore(&mut self, new: Obj) -> Result<(), String> {
+        let mut raw = read(&self.path).map(|r| r.0).unwrap_or_else(|_| { let mut o = Obj::new(); o.insert("port".into(), self.deck.port.into()); o });
+        for (k, v) in new { raw.insert(k, v); }
+        if !raw.contains_key("look") { raw.insert("look".into(), self.deck.look.save()); }
+        write(&self.path, &raw, BEFORE)?;
+        self.stamp = modified(&self.path);
+        self.deck = build(&raw).into();
+        Ok(())
+    }
+
+    pub fn can_undo(&self) -> bool { self.path.with_file_name(BEFORE).exists() }
+
+    /// Son yüklemeden önceki ayarlara döner; bir daha çağrılırsa yüklenene geri gelir.
+    pub fn undo(&mut self) -> Result<(), String> {
+        let old = std::fs::read_to_string(self.path.with_file_name(BEFORE)).map_err(|_| "Geri alınacak yükleme yok".to_string())?;
+        self.restore(inspect(&old)?.0)
     }
 
     /// Kurulumun hazırladığı sayfa veya tuşları ekler. Tuşlar sunucunun kendi şablonundandır.
@@ -603,6 +672,31 @@ mod tests {
         pages.as_array_mut().unwrap().remove(0);
         s.save(&json!({ "pages": pages })).unwrap();
         assert_eq!(Store::open(&dir).unwrap().deck.pages.len(), 1);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    #[test]
+    fn backup_and_restore() {
+        let dir = std::env::temp_dir().join(format!("deck-yedek-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        std::fs::write(&path, r##"{"port":9000,"look":{"theme":"zen"},"pages":[{"name":"A","buttons":[{"label":"x","keys":"^c"}]}]}"##).unwrap();
+        let mut s = Store::open(&dir).unwrap();
+        let file = s.export().unwrap();
+        assert!(!file.contains("9000") && s.undo().is_err() && !s.can_undo());
+        let other = r##"{"port":1,"kotu":1,"look":{"theme":"studyo"},"pages":[{"name":"B","buttons":[
+            {"label":"p","open":"C:\\a.exe"},{"label":"w","open":"https://a.b"},{"label":"m","keys":"#r{Enter}"},{"label":"h","keys":"^c","hold":{"open":"shell:x"}},
+            {"label":"s","steps":[{"keys":"^v"},{"open":"D:\\b.bat"}]},{"label":"yok","app":"Böyle Program Yok 9"}]}]}"##;
+        let (raw, view) = inspect(other).unwrap();
+        assert_eq!((view["buttons"].as_u64(), view["special"].as_array().unwrap().len(), view["missing"].as_array().unwrap().len()), (Some(6), 4, 1), "{view}");
+        s.restore(raw).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(s.deck.port == 9000 && s.deck.pages[0].name == "B" && !text.contains("kotu") && s.can_undo());
+        s.undo().unwrap();
+        assert_eq!(s.export().unwrap(), file);
+        std::fs::write(&path, "bozuk").unwrap();
+        s.restore(inspect(&file).unwrap().0).unwrap();
+        assert_eq!((s.export().unwrap(), Store::open(&dir).unwrap().deck.port), (file, 9000));
+        for bad in ["", "[]", "{}", r#"{"pages":[]}"#, r#"{"pages":[1]}"#, r#"{"pages":[{"buttons":[1]}]}"#] { assert!(inspect(bad).is_err(), "{bad}"); }
         let _ = std::fs::remove_dir_all(dir);
     }
     #[test]
