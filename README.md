@@ -33,6 +33,10 @@ Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan ba
 | **Müzik** | Çalan şarkıyı kapağıyla gösterir, duraklatır ve değiştirir |
 | **Bilgisayar durumu** | Sıcaklık, kullanım, bellek, disk ve ağı gösterir; ısınınca uyarır |
 | **Widget'lar** | Saat, hava, takvim, yapılacaklar, odak sayacı ve grafikler |
+| **Masaüstü widget'ları** | Aynı kutuları bilgisayarın masaüstüne de koyar; pano geçmişi, geri sayım ve son dosyalar eklenir |
+| **Micup kanalları** | Ses kanallarını ve içindekileri gösterir, dokununca kanala girer |
+| **Bilgisayara gönder** | Telefonda yazdığın yazıyı bilgisayarın panosuna koyar, bağlantıyı açar |
+| **Bekleme ekranı** | Dokunulmayınca büyük saat, hava ve çalan şarkıyı gösterir |
 | **Sıralı işler** | Tek dokunuşla art arda en çok 12 iş yapar |
 | **Uzun basma** | Bir tuşa ikinci iş koyar: dokununca biri, basılı tutunca diğeri |
 | **Otomatik geçiş** | Bilgisayarda öne gelen programın sayfasını kendiliğinden açar |
@@ -60,14 +64,14 @@ Sayfayı yeniden açmak için saatin yanındaki PanDeck simgesine tıkla. Bilgis
 Sola veya sağa kaydır ya da alttaki sekmelere dokun. Tuşlar o anki durumu gösterir: açık sahne yeşil, süren kayıt kırmızıdır ve süresi yazar.
 
 - **Otomatik geçiş:** Düzenle > **Sayfa ayarı > Bu program öne gelince aç** ile sayfayı bir programa bağla.
-- **Sabitleme:** Alttaki kilit simgesi, cihazı o sayfada tutar.
+- **Sabitleme:** Alttaki **Sabitle**, cihazı o sayfada tutar.
 - **Hazır sayfalar:** Müzik, Yayın, Premiere, Photoshop, Discord, Teams, Zoom, Spotify, Tarayıcı, VS Code, Blender, Unity ve Micup.
 
 ### Tuş ekleme ve düzenleme
 
 <p align="center"><img src="docs/gorsel/duzenle.jpg" alt="Düzenleme ekranı: taşınabilen ve boyutu değişen tuşlar" width="860"></p>
 
-Sağ alttaki **Düzenle**'ye dokun:
+Sağ alttaki **Düzenle**'ye dokun. Bilgisayarda yapmak istersen saatin yanındaki simgeye sağ tıklayıp **Tuşları düzenle** de; kod sormaz, değişiklik bütün cihazlara gelir.
 
 | Yapmak istediğin | Nasıl |
 |---|---|
@@ -84,19 +88,23 @@ Her değişiklik hemen kaydedilir ve bütün cihazlarda görünür. Klasör açm
 
 <p align="center"><img src="docs/gorsel/ses.jpg" alt="Ses ekranı: çalan şarkı ve her program için ses çubuğu" width="860"></p>
 
-Alttaki kaydırıcı simgesi ses ekranını açar. O sırada ses açmış her programın kendi çubuğu vardır; yandaki simge yalnızca o programı susturur. Şarkı kontrolleri Spotify'da, tarayıcılarda ve Windows medya denetimlerini kullanan oynatıcılarda çalışır.
+Alttaki **Sesler** ses ekranını açar. O sırada ses açmış her programın kendi çubuğu vardır; yandaki simge yalnızca o programı susturur. Şarkı kontrolleri Spotify'da, tarayıcılarda ve Windows medya denetimlerini kullanan oynatıcılarda çalışır.
 
 ### Bilgisayar durumu
 
 <p align="center"><img src="docs/gorsel/pc.jpg" alt="Bilgisayar ekranı: sıcaklık, kullanım ve bellek grafikleri" width="860"></p>
 
-Alttaki nabız simgesi bu ekranı açar. İşlemci veya ekran kartı seçtiğin sınırda 10 saniye kalırsa açık olan her panelde uyarı çıkar. İşlemci sıcaklığı her bilgisayarda okunamaz; ekran kartı sıcaklığı yalnızca NVIDIA kartlarda görünür.
+Alttaki **Durum** bu ekranı açar. İşlemci veya ekran kartı seçtiğin sınırda 10 saniye kalırsa açık olan her panelde uyarı çıkar. İşlemci sıcaklığı her bilgisayarda okunamaz; ekran kartı sıcaklığı yalnızca NVIDIA kartlarda görünür.
 
 ### Telefonda
 
 <p align="center"><img src="docs/gorsel/telefon.jpg" alt="Telefonda ana sayfa, yayın sayfası ve ses ekranı" width="860"></p>
 
 Tuşlar ekrana göre kendiliğinden dizilir. Aynı anda birden çok cihaz bağlanabilir ve her biri farklı bir sayfada durabilir.
+
+### Bilgisayarın masaüstünde
+
+Saatin yanındaki simgeye sağ tıkla, **Masaüstü widget'ları > Yerleştir ve boyutlandır** seç. Kutuları sürükle, köşesinden boyutlandır ve **Bitti**'ye bas. Pencerelerin arkasında dururlar; **Ctrl+Alt+W** hepsini öne getirir. Aynı menüden tek tek kapatılırlar. Ayrıntılar [ayar dosyası kılavuzunda](docs/ayarlar.md#bilgisayarın-masaüstünde).
 
 ### Temalar
 
@@ -136,6 +144,7 @@ Bilgisayara ve telefona [Tailscale](https://tailscale.com/download) kur, ikisind
 - **Eşleşme:** Yeni cihaz yalnızca bilgisayarda kod ekranı açıkken eklenir. Beş yanlış denemede kod değişir ve bir dakika beklenir.
 - **Ağ:** Yalnızca yerel ağdan ve Tailscale'den gelen bağlantılar kabul edilir. Başka web sitelerinden gelen istekler reddedilir.
 - **Yetki:** Eşleşmiş cihaz bilgisayarına tuş gönderebilir. Kaybolan cihazı hemen **Cihazlar ve yedek**'ten sil.
+- **Pano:** Cihazlar bilgisayarın panosuna yazı koyabilir ama panoyu okuyamaz. Masaüstündeki pano geçmişi kapalı gelir, diske yazılmaz.
 - **Güncelleme:** Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur; eski bir sürüm yeni gibi gösterilemez.
 
 **İnternete ne gider?** Yeni sürüm denetimi GitHub'a, hava durumu [Open-Meteo](https://open-meteo.com)'ya bağlanır. Open-Meteo'ya yalnızca aradığın şehir adı ve seçtiğin şehrin konumu gider; hava kutusu kullanmazsan ve şehir aramazsan bağlanılmaz. Sürüm denetimini simgenin sağ tık menüsünden kapatabilirsin.

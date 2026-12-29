@@ -409,6 +409,11 @@
       chips(field('Tuş renkleri'), all.keys, l.keys, function (v) { set({ keys: v }); });
       chips(field('Köşeler'), all.corners, l.corners, function (v) { set({ corners: v }); });
       box.appendChild(el('p', 'hint', 'Görünüm bütün cihazlarda değişir.'));
+      var I = window.DeckIdle, f = field('Bekleme ekranı'), now = el('button', 'chip', 'Şimdi göster');
+      chips(f, I.choices, I.minutes(), I.choose);
+      now.addEventListener('click', I.show, false);
+      f.appendChild(now);
+      box.appendChild(el('p', 'hint', 'Yalnızca bu cihazda geçerli. Dokunulmayınca saat, hava ve çalan şarkı görünür; ekran daha önce kararıyorsa cihazın Otomatik Kilit süresini uzat.'));
       reveal();
       sheet.scrollTop = top;
     }
@@ -728,7 +733,7 @@
   function edit(index) {
     var b = index == null ? null : page().buttons[index];
     if (b && b.kind === 'widget') return window.DeckWidgets.kinds[b.value] ? widgetSheet(index, b.value) : null;
-    var d = readKind(b), keepLabel = !!b;
+    var d = readKind(b), keepLabel = !!b, keepIcon = !!b;
     d.label = b ? b.label : ''; d.icon = b ? b.icon : ''; d.color = b ? b.color : ''; d.w = b ? b.w : 1; d.h = b ? b.h : 1;
 
     begin(b ? 'Tuşu düzenle' : 'Yeni tuş', 'Kaydet');
@@ -788,7 +793,12 @@
       if (d.kind === 'custom') b.wasCustom = true;
       list.forEach(function (k) {
         var c = el('button', 'chip' + (d.kind === k[0] ? ' on' : ''), k[1]);
-        c.addEventListener('click', function () { d.kind = k[0]; drawKind(); drawIcons(); }, false);
+        c.addEventListener('click', function () {
+          d.kind = k[0];
+          if (!keepLabel) d.label = name.value = ''; // önceki seçimin önerdiği ad ve simge kalmasın
+          if (!keepIcon) d.icon = '';
+          drawKind(); drawIcons();
+        }, false);
         kinds.appendChild(c);
       });
       iconField.hidden = d.kind === 'pc'; // bu tuşta simgenin yerinde canlı değer durur
@@ -803,7 +813,7 @@
         var c = el('button', cls + (d.icon === value ? ' on' : ''));
         c.innerHTML = html;
         c.setAttribute('aria-label', label);
-        c.addEventListener('click', function () { d.icon = value; drawIcons(); }, false);
+        c.addEventListener('click', function () { d.icon = value; keepIcon = !!value; drawIcons(); }, false);
         icons.appendChild(c);
       }
       add('', 'ico auto', d.kind === 'app' ? 'Uygulamanınki' : 'Baş harf', 'Otomatik simge');
@@ -811,7 +821,7 @@
       var own = input('fIcon', known(d.icon) ? '' : d.icon, 'veya bir emoji yaz');
       own.maxLength = 8;
       own.setAttribute('aria-label', 'Emoji veya harf');
-      own.addEventListener('input', function () { d.icon = own.value; preview(); for (var i = 0; i < icons.children.length - 1; i++) icons.children[i].className = icons.children[i].className.replace(' on', ''); }, false);
+      own.addEventListener('input', function () { d.icon = own.value; keepIcon = !!own.value; preview(); for (var i = 0; i < icons.children.length - 1; i++) icons.children[i].className = icons.children[i].className.replace(' on', ''); }, false);
       icons.appendChild(own);
     }
 
@@ -837,6 +847,11 @@
       e.preventDefault();
       var out = { id: b ? b.id : null, label: d.label, icon: d.icon, repeat: d.repeat, kind: d.kind, value: '', option: '', color: d.color, w: d.w, h: d.h };
       writeKind(d, b, out);
+      if (!/\S/.test(out.label)) {
+        P.note(out.value ? 'Tuşa bir ad ver.' : 'Önce tuşun ne yapacağını seç.');
+        sheet.scrollTop = 0;
+        return out.value ? name.focus() : null;
+      }
       if (d.held) {
         var o = { label: h.label || stepText(h).slice(0, 40), kind: h.kind, value: '', scene: '', source: '', option: '' };
         writeKind(h, had, o);
@@ -962,5 +977,14 @@
   $('colLess').addEventListener('click', function () { columns(-1); }, false);
   $('colMore').addEventListener('click', function () { columns(1); }, false);
   window.addEventListener('resize', function () { if (data) P.place(grid, page().columns); }, false);
-  window.DeckEdit = { el: el, begin: begin, field: function (t) { return field(t); }, reveal: reveal, reload: open, close: close, refit: function () { if (data) P.place(grid, page().columns); } };
+  // Panelde şehri seçilmemiş hava kutusuna dokununca doğrudan onun ayarı açılır.
+  function widgetById(id) {
+    if (data) return;
+    open(function () {
+      at = Math.min(P.page(), data.pages.length - 1);
+      draw();
+      page().buttons.forEach(function (b, i) { if (b.id === id) edit(i); });
+    });
+  }
+  window.DeckEdit = { widget: widgetById, el: el, begin: begin, field: function (t) { return field(t); }, reveal: reveal, reload: open, close: close, refit: function () { if (data) P.place(grid, page().columns); } };
 })();

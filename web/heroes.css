@@ -66,7 +66,7 @@
 }
 [data-theme=popart] .key .bg { background-image:none; }
 [data-theme=popart] .key .bg:after { background-image:url(/popart.svg); opacity:.16; }
-[data-theme=popart] .w-sistem .temp.warm,[data-theme=popart] .stat.warm .big { color:#a8430b; } [data-theme=popart] .w-sistem .temp.hot,[data-theme=popart] .stat.hot .big { color:#b3152c; } [data-theme=popart] .key .label { font-weight:800; }
+[data-theme=popart] .w-obs .bad,[data-theme=popart] .w-sistem .temp.warm,[data-theme=popart] .stat.warm .big { color:#a8430b; } [data-theme=popart] .w-sistem .temp.hot,[data-theme=popart] .stat.hot .big { color:#b3152c; } [data-theme=popart] .key .label { font-weight:800; }
 [data-theme=popart] .key[data-icon=mic][data-audio=open] .bg { background:#c82129 !important; color:#fff !important; }
 [data-theme=popart] .key[data-icon=mic][data-audio=open] .art,[data-theme=popart] .key[data-icon=mic][data-audio=open] .label { color:white !important; }
 [data-theme=popart][data-keys=dolu] .key:not(.active):not([data-audio=open]),[data-theme=popart] .key.warm { color:#fffaf1; }

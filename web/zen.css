@@ -66,4 +66,4 @@ button,.key,.widget,#sheet .field,#pcSide .box,.stat .card,.mix,#confirm .in {
 #sheet .theme { font-size:14px; }
 #sheet .theme .art { overflow:hidden; }
 @media(max-width:540px) { #sheet .theme { width:48%; } }
-.w-sistem .temp.warm,.stat.warm .big { color:#a8430b; } .w-sistem .temp.hot,.stat.hot .big { color:#b3152c; } .widget { background-color:#fff8ee !important; }
+.w-obs .bad,.w-sistem .temp.warm,.stat.warm .big { color:#a8430b; } .w-sistem .temp.hot,.stat.hot .big { color:#b3152c; } .widget { background-color:#fff8ee !important; }

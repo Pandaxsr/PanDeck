@@ -1,7 +1,9 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 //! PanDeck: iPad veya iPhone'u bilgisayar için tuş paneline çevirir.
 mod apps;
+mod clip;
 mod config;
+mod desk;
 mod front;
 mod http;
 mod jog;
@@ -9,6 +11,7 @@ mod keys;
 mod look;
 mod mic;
 mod mixer;
+mod note;
 mod obs;
 mod output;
 mod pages;
@@ -18,12 +21,15 @@ mod power;
 mod server;
 mod setup;
 mod share;
+mod shelf;
 mod song;
 mod steps;
 mod todo;
 mod tray;
 mod update;
 mod weather;
+mod webview;
+mod voice;
 mod widget;
 
 use std::io::Write;
@@ -81,7 +87,7 @@ fn start() -> Result<(), String> {
     let port = store.deck.port;
     let http = server::listen(port).map_err(|e| {
         log(&format!("Port {port} açılamadı: {e}"));
-        format!("{port} numaralı port kullanımda.\n\nEski paneli (siyah pencere) kapatıp PanDeck'i yeniden aç.")
+        format!("{port} numaralı port kullanımda.\n\nBu portu kullanan programı kapatıp PanDeck'i yeniden aç ya da ayar klasöründeki config.json dosyasında \"port\" değerini değiştir.")
     })?;
     let _ = std::fs::write(dir.join("port.txt"), port.to_string());
     let pairing = pair::Pairing::load(dir.join("devices.json"));

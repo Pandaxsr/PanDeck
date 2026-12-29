@@ -4,7 +4,7 @@ use crate::pc;
 /// (kimlik, görünen ad)
 pub const WIDGETS: &[(&str, &str)] = &[
     ("saat", "Saat"), ("hava", "Hava durumu"), ("muzik", "Çalan şarkı"), ("ses", "Ses"), ("liste", "Yapılacaklar"), ("sayac", "Odak sayacı"),
-    ("sistem", "Bilgisayar özeti"), ("olcum", "Ölçüm grafiği"), ("takvim", "Takvim"), ("bosluk", "Boşluk"),
+    ("sistem", "Bilgisayar özeti"), ("olcum", "Ölçüm grafiği"), ("takvim", "Takvim"), ("not", "Hızlı not"), ("obs", "OBS durumu"), ("sesli", "Micup kanalları"), ("gonder", "Bilgisayara gönder"), ("bosluk", "Boşluk"),
 ];
 pub const COLORS: &[&str] = &["gri", "kirmizi", "turuncu", "sari", "yesil", "turkuaz", "mavi", "mor", "pembe"];
 
@@ -34,7 +34,7 @@ mod tests {
     use super::*;
     #[test]
     fn options() {
-        for (id, o) in [("saat", ""), ("saat", "ibre"), ("hava", ""), ("hava", "Ankara|39.92|32.85"), ("sayac", "25"), ("olcum", "cpu"), ("takvim", "")] { assert!(check(id, o), "{id} {o}"); }
+        for (id, o) in [("saat", ""), ("saat", "ibre"), ("hava", ""), ("hava", "Ankara|39.92|32.85"), ("sayac", "25"), ("olcum", "cpu"), ("takvim", ""), ("not", ""), ("obs", ""), ("sesli", "")] { assert!(check(id, o), "{id} {o}"); }
         for (id, o) in [("saat", "x"), ("hava", "Ankara"), ("hava", "A|95|1"), ("hava", "A|nan|1"), ("sayac", "0"), ("sayac", ""), ("olcum", ""), ("takvim", "x"), ("yok", "")] { assert!(!check(id, o), "{id} {o}"); }
     }
 }

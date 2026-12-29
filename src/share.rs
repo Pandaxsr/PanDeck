@@ -57,7 +57,7 @@ unsafe extern "system" fn child(window: HWND, list: LPARAM) -> BOOL {
 }
 
 /// Tarayıcı tabanlı programlar sayfadaki düğmeleri ancak iç pencerelerine sorulunca listelemeye başlar.
-unsafe fn wake(ui: &IUIAutomation, windows: &[HWND]) {
+pub unsafe fn wake(ui: &IUIAutomation, windows: &[HWND]) {
     for &w in windows {
         let mut inner: Vec<HWND> = Vec::new();
         let _ = EnumChildWindows(Some(w), Some(child), LPARAM(&mut inner as *mut _ as isize));

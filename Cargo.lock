@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "pandeck"
-version = "2.22.1"
+version = "2.29.0"
 dependencies = [
  "base64",
  "getrandom",
@@ -261,6 +261,7 @@ dependencies = [
  "sha2",
  "tungstenite",
  "windows",
+ "windows-core",
 ]
 
 [[package]]

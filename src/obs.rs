@@ -49,7 +49,7 @@ fn settings_path() -> PathBuf {
 
 /// Parola OBS'in kendi dosyasından okunur; hiçbir yere kopyalanmaz veya cihazlara gönderilmez.
 fn settings() -> Result<Value, String> {
-    let text = std::fs::read_to_string(settings_path()).map_err(|_| "Bu bilgisayarda OBS WebSocket ayarı bulunamadı")?;
+    let text = std::fs::read_to_string(settings_path()).map_err(|_| "OBS bağlantısı kurulu değil. Düzenle > + Ekle > Uygulama kur içinden OBS'i seç")?;
     serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| "OBS WebSocket ayarı okunamadı".into())
 }
 
@@ -230,19 +230,45 @@ fn look(b: &Map<String, Value>, seen: &mut HashMap<&'static str, Value>) -> Resu
     })
 }
 
+/// Bağlantı yoksa arka planda dener, beklemez.
+fn knock() {
+    if SOCKET.held().is_some() { return; }
+    let mut last = LAST_TRY.held();
+    if last.is_none_or(|t| t.elapsed() > Duration::from_secs(5)) && !CONNECTING.swap(true, Ordering::SeqCst) {
+        *last = Some(Instant::now());
+        std::thread::spawn(|| { let _ = connect(); CONNECTING.store(false, Ordering::SeqCst); });
+    }
+}
+
+/// Atlanan karelerin yüzdesi.
+fn lost(skipped: &Value, total: &Value) -> f64 {
+    let (s, t) = (skipped.as_f64().unwrap_or(0.0), total.as_f64().unwrap_or(0.0));
+    if t > 0.0 { (s / t * 1000.0).round() / 10.0 } else { 0.0 }
+}
+
+/// OBS widget'ı: açık sahne, kayıt, yayın, mikrofon ve düşen kareler.
+pub fn summary() -> Value {
+    knock();
+    let ask = || -> Result<Value, String> {
+        let scene = request("GetCurrentProgramScene", json!({}))?;
+        let (rec, live, stats) = (request("GetRecordStatus", json!({}))?, request("GetStreamStatus", json!({}))?, request("GetStats", json!({}))?);
+        let muted = mic(&Map::new()).and_then(|m| request("GetInputMute", json!({ "inputName": m }))).map_or(Value::Null, |m| m["inputMuted"].clone());
+        let on = |v: &Value| if v["outputActive"] == true { Value::from(clock(v)) } else { Value::Null };
+        let source = if live["outputActive"] == true { &live } else { &stats };
+        Ok(json!({ "open": true, "scene": scene["currentProgramSceneName"], "record": on(&rec), "paused": rec["outputPaused"] == true, "stream": on(&live), "muted": muted,
+            "lost": lost(&source["outputSkippedFrames"], &source["outputTotalFrames"]), "fps": stats["activeFps"].as_f64().map(f64::round) }))
+    };
+    if SOCKET.held().is_none() { return json!({ "open": false, "off": !enabled() }); }
+    ask().unwrap_or(json!({ "open": false, "off": false }))
+}
+
 /// Tuşların canlı görünümü. OBS kapalıysa beklemez; bağlantıyı arka planda dener.
 pub fn states(buttons: &[(String, Map<String, Value>)]) -> Value {
     let mut out = Map::new();
     if buttons.is_empty() {
         return Value::Object(out);
     }
-    if SOCKET.held().is_none() {
-        let mut last = LAST_TRY.held();
-        if last.is_none_or(|t| t.elapsed() > Duration::from_secs(5)) && !CONNECTING.swap(true, Ordering::SeqCst) {
-            *last = Some(Instant::now());
-            std::thread::spawn(|| { let _ = connect(); CONNECTING.store(false, Ordering::SeqCst); });
-        }
-    }
+    knock();
     let mut seen = HashMap::new();
     for (id, b) in buttons {
         out.insert(id.clone(), look(b, &mut seen).unwrap_or(json!({ "state": "off" })));

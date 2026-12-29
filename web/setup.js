@@ -23,10 +23,10 @@
 
   function list() {
     var box = E.begin('Kurulum'), f = E.field('Bilgisayarında kurulu uygulamalar');
-    box.insertBefore(el('p', 'hint first', 'Bir uygulama seç: sayfası, tuşları ve yapılabilen ayarları kurulur. Kalanı adım adım anlatılır.'), f);
+    box.insertBefore(el('p', 'hint first', 'Bir uygulama seç: sayfası ve tuşları panele eklenir, yapılabilen ayarları kurulur. Kalanı adım adım anlatılır.'), f);
     data.apps.slice().sort(function (a, b) { return (todo(b) > 0) - (todo(a) > 0); }).forEach(function (app) {
       var n = todo(app), b = el('button', 'app');
-      b.appendChild(el('span', 'state' + (n ? '' : ' ok'), n ? (app.page ? n + ' eksik' : 'Kurulmadı') : 'Hazır'));
+      b.appendChild(el('span', 'state' + (n ? '' : ' ok'), n ? (app.page ? n + ' eksik' : 'Eklenmedi') : 'Hazır'));
       b.appendChild(el('b', '', app.name));
       b.addEventListener('click', function () { detail(app); }, false);
       f.appendChild(b);

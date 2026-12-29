@@ -97,8 +97,19 @@ fn split_command(target: &str) -> (String, String) {
     (target.into(), String::new())
 }
 
+/// Cihazdan gönderilen adres: yalnızca web sayfası olabilir, program veya dosya açtıramaz.
+pub fn web_address(text: &str) -> Option<String> {
+    let t = text.trim();
+    let full = if t.get(..4).is_some_and(|s| s.eq_ignore_ascii_case("www.")) { format!("https://{t}") } else { t.to_string() };
+    let rest = ["https://", "http://"].iter().find_map(|p| full.get(..p.len()).filter(|s| s.eq_ignore_ascii_case(p)).map(|_| &full[p.len()..]))?;
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let clean = full.len() <= 2000 && !full.chars().any(|c| c.is_whitespace() || c.is_control() || "\"<>\\^`{|}".contains(c));
+    (clean && !host.is_empty() && !host.contains('@')).then_some(full)
+}
+
 pub fn open(target: &str) -> Result<(), String> {
     let (file, args) = split_command(target);
+    if std::env::var_os("DECK_OPEN_DRY").is_some() { crate::log(&format!("Açılacak: {file} | {args}")); return Ok(()); } // yalnızca denemeler için
     let dir = Path::new(&file).parent().filter(|d| d.is_dir()).map(|d| d.to_path_buf()).unwrap_or_default();
     let code = unsafe {
         ShellExecuteW(None, PCWSTR::null(), &HSTRING::from(&file), &HSTRING::from(args), &HSTRING::from(dir.as_path()), SW_SHOWNORMAL)
@@ -154,6 +165,11 @@ pub fn icon_png(target: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_web_addresses() {
+        for ok in ["https://ornek.com/a?b=1&c=%20#d", "HTTP://192.168.1.5:80/", "www.ornek.com"] { assert!(web_address(ok).is_some(), "{ok}"); }
+        for bad in ["", "ornek", "C:\\Windows\\notepad.exe", "file:///C:/x.exe", "calculator://", "https://", "https:///x", "https://a b", "https://x\" /c", "https://banka.com@kotu.com", "javascript:1", "ş", "www"] { assert!(web_address(bad).is_none(), "{bad}"); }
+    }
     #[test]
     fn splits_commands() {
         assert_eq!(split_command(r#""C:\a b\x.exe" -y z"#), (r"C:\a b\x.exe".into(), "-y z".into()));

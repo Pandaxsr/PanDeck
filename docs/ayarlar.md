@@ -133,7 +133,23 @@ OBS'te WebSocket sunucusu açık olmalı: **Araçlar > WebSocket Sunucu Ayarlar�
 | `sistem` | İşlemci, ekran kartı, bellek | |
 | `olcum` | Tek ölçümün grafiği | `cpu-temp`, `cpu`, `gpu-temp`, `gpu`, `ram`, `vram` |
 | `takvim` | Bu ay | |
+| `not` | Hızlı not; bütün cihazlarda aynı, `not.txt` dosyasında | |
+| `obs` | Kayıt süresi, açık sahne, mikrofon ve düşen kareler | |
+| `sesli` | Micup'ta bulunduğun ses kanalı, sesteki kişiler ve dokununca girilen diğer kanallar | |
+| `gonder` | Cihazda yazılan yazıyı bilgisayarın panosuna koyar, içindeki bağlantıyı açar | |
 | `bosluk` | Boş yer | |
+
+### Bekleme ekranı
+
+Cihaza bir süre dokunulmayınca büyük saat, hava ve çalan şarkı görünür; ilk dokunuş tuşlara döner. Süre **Düzenle > Görünüm** içinden seçilir ve her cihazda ayrıdır: iPad'de 5 dakika, diğerlerinde kapalı başlar. Hava, paneldeki ilk Hava durumu widget'ının şehrinden gelir.
+
+### Bilgisayarın masaüstünde
+
+Saatin yanındaki simgeye sağ tıkla, **Masaüstü widget'ları > Yerleştir ve boyutlandır** seç. Widget'ları sürükle, sağ alt köşesinden boyutlandır, **Bitti**'ye bas; sonra yerlerinden oynamazlar. Pencerelerin arkasında dururlar, **Ctrl+Alt+W** hepsini öne getirir. Aynı menüden tek tek veya topluca kapatılırlar.
+
+Yerleri `masaustu.json` dosyasında saklanır. **Pano geçmişi** kapalı gelir; açılınca son 12 yazıyı yalnızca bellekte tutar, diske yazmaz ve cihazlara göndermez. **Geri sayım**, **Hızlı başlat** ve **Son dosyalar** yalnızca masaüstünde görünür, cihazlar bunlara ulaşamaz. İlk ikisi `raf.json` dosyasında durur; son dosyalar Windows'un kendi listesinden okunur.
+
+Masaüstü widget'ları Windows'un hazır WebView2 motorunu kullanır; kapalıyken motor da çalışmaz.
 
 ## Ses, güç ve bilgisayar
 
@@ -162,6 +178,8 @@ Sıcaklık uyarısı 10 saniye sınırda kalınca çıkar, 5 derece altında 10 
 Kamera ve kanaldan ayrılma işlemlerine Micup'ta hazır kısayol yoktur. Micup'ın ayarlarındaki tuş atamaları bölümünde bu işlemi ekle, kısayol beklerken paneldeki aynı adlı tuşa dokun. Tuşlar: kamera `Ctrl+Shift+F9`, ayrılma `Ctrl+Shift+F11`. Mikrofon ve kulaklık için kendi kısayolunu atadıysan Micup hazır olanları kapatır; `Ctrl+Shift+M` ve `Ctrl+Shift+D` satırlarını ayrıca ekle.
 
 **Ekran paylaş** tuşunun kısayolu yoktur; panel Micup'ı öne getirip kendi paylaşma düğmesine basar, ekranı bilgisayarda seçersin. Yeniden basınca paylaşımı bitirir.
+
+**Micup kanalları** widget'ı, Micup'ta açık olan sunucunun ses kanallarını ve içindekileri gösterir; bir kanala dokununca ona girersin. Üstündeki düğmeler Micup'ın kendi mikrofon, kulaklık ve ayrılma düğmelerine basar, kısayol gerekmez. En rahat, tek başına bir sayfada okunur: Düzenle'den yeni bir sayfa açıp bu widget'ı ekle. Bilgi, Micup penceresinden Windows'un erişilebilirlik arayüzüyle okunur: hesabına, iletilerine ve Micup'ın sunucularına dokunulmaz, adlar diske yazılmaz. Yalnızca widget ekrandayken okunur. Pencere başka pencerelerin arkasında olabilir; küçültülmüş veya tepsiye gizlenmişse içi güncellenmediği için liste gösterilmez. Kapalı kategorilerin kanalları görünmez.
 
 ## Hazır simgeler
 

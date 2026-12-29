@@ -1,6 +1,6 @@
 //! Saatin yanındaki simge, menüsü ve Windows ile başlatma.
 use crate::Lock;
-use crate::{apps, server::State, update};
+use crate::{apps, desk, server::State, update};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
@@ -26,6 +26,11 @@ const QUIT: usize = 6;
 const MANAGE: usize = 7;
 const UPDATE: usize = 8;
 const UPDATES: usize = 9;
+const EDIT: usize = 10;
+const DESK: usize = 20;
+const DESK_EDIT: usize = 21;
+const DESK_RAISE: usize = 22;
+const DESK_ITEM: usize = 30; // + desk::ITEMS sırası
 const FOUND: u32 = WM_APP + 2; // yeni sürüm bulundu
 
 struct Tray { state: Arc<State>, dir: PathBuf, icon: HICON, taskbar_created: u32 }
@@ -74,6 +79,9 @@ pub fn single_instance(dir: &Path) -> Option<HANDLE> {
 }
 
 pub fn show_page(port: u16) -> Result<(), String> { apps::open(&format!("http://127.0.0.1:{port}/yerel")) }
+
+/// Paneli bilgisayarda doğrudan düzenleme ekranıyla açar.
+fn show_edit(port: u16) { let _ = apps::open(&format!("http://127.0.0.1:{port}/#duzenle")); }
 
 /// Cihaz listesi ve yedekler.
 fn show_manage(port: u16) { let _ = apps::open(&format!("http://127.0.0.1:{port}/yonet")); }
@@ -132,7 +140,17 @@ unsafe fn menu(hwnd: HWND) {
     }
     let updates = t.state.deck().updates;
     let _ = AppendMenuW(menu, MF_STRING, SHOW, w!("Adres ve kod"));
+    let _ = AppendMenuW(menu, MF_STRING, EDIT, w!("Tuşları düzenle"));
     let _ = AppendMenuW(menu, MF_STRING, MANAGE, w!("Cihazlar ve yedek"));
+    if let Ok(sub) = CreatePopupMenu() {
+        let on = desk::is_on();
+        let _ = AppendMenuW(sub, MF_STRING | check(on), DESK, w!("Göster"));
+        let _ = AppendMenuW(sub, MF_STRING, DESK_EDIT, w!("Yerleştir ve boyutlandır…"));
+        let _ = AppendMenuW(sub, MF_STRING | if on { MF_ENABLED } else { MF_GRAYED }, DESK_RAISE, if on && !desk::has_key() { w!("Öne getir") } else { w!("Öne getir\tCtrl+Alt+W") });
+        let _ = AppendMenuW(sub, MF_SEPARATOR, 0, PCWSTR::null());
+        for (i, (id, name, _)) in desk::ITEMS.iter().enumerate() { let _ = AppendMenuW(sub, MF_STRING | check(desk::shows(id)), DESK_ITEM + i, &HSTRING::from(*name)); }
+        let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, w!("Masaüstü widget'ları"));
+    }
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
     let _ = AppendMenuW(menu, MF_STRING | check(paused), PAUSE, w!("Duraklat"));
     let _ = AppendMenuW(menu, MF_STRING | check(autostart().is_some()), AUTOSTART, w!("Windows ile başlat"));
@@ -150,6 +168,7 @@ unsafe fn menu(hwnd: HWND) {
     let _ = DestroyMenu(menu);
     match chosen {
         SHOW => { let _ = show_page(t.state.port); }
+        EDIT => show_edit(t.state.port),
         MANAGE => show_manage(t.state.port),
         UPDATE => show_manage(t.state.port),
         UPDATES => { let saved = t.state.store.held().save_updates(!updates); if let Err(e) = saved { alert(&e); } }
@@ -164,6 +183,16 @@ unsafe fn menu(hwnd: HWND) {
             if sure == IDYES { t.state.pairing.held().forget_all(); }
         }
         QUIT => { let _ = DestroyWindow(hwnd); }
+        n => desk_command(n),
+    }
+}
+
+fn desk_command(n: usize) {
+    match n {
+        DESK => desk::turn(!desk::is_on()),
+        DESK_EDIT => desk::edit(),
+        DESK_RAISE => desk::raise(),
+        n if n >= DESK_ITEM && n < DESK_ITEM + desk::ITEMS.len() => desk::toggle(desk::ITEMS[n - DESK_ITEM].0),
         _ => {}
     }
 }
@@ -180,6 +209,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
             LRESULT(0)
         }
         FOUND => { tell_update(hwnd); LRESULT(0) }
+        WM_COMMAND => { desk_command(wp.0); LRESULT(0) }
         WM_DESTROY => {
             let _ = Shell_NotifyIconW(NIM_DELETE, &icon_data(hwnd));
             PostQuitMessage(0);
@@ -196,6 +226,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
 pub fn run(state: Arc<State>, dir: PathBuf) -> Result<(), String> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        desk::init(&dir, state.port, state.desk.clone());
         // Exe taşındıysa otomatik başlatma yeni yeri göstersin.
         if std::env::var_os("DECK_DATA").is_none() && autostart().is_some_and(|v| v != exe()) { set_autostart(true); }
         let icon = CreateIconFromResourceEx(include_bytes!("../web/tray.png"), true, 0x30000, 32, 32, LR_DEFAULTCOLOR).map_err(|e| e.to_string())?;

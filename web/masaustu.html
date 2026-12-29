@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="tr" class="desk">
+<head>
+<meta charset="utf-8">
+<title>PanDeck widget</title>
+<link rel="stylesheet" id="css" href="/style.css">
+<link rel="stylesheet" href="/masaustu.css">
+</head>
+<body id="masa">
+<div id="stage"></div>
+<div id="tools" hidden><b>Widget'ları yerleştir</b><span>Sürükleyerek taşı, sağ alt köşesinden boyutlandır.</span><div id="picks"></div><div class="end"><button type="button" id="reset">Sağ kenara diz</button><button type="button" id="done">Bitti</button></div></div>
+<div hidden>
+  <div id="deck"></div><div id="bar"><div id="tabs"></div><button type="button" id="pin"></button></div>
+  <form id="pair"><div id="digits"></div><input id="code"></form><div id="note"></div>
+  <div id="mixer"><div id="song"></div><div id="mixList"></div><button type="button" id="mixOpen"></button><button type="button" id="mixClose"></button></div>
+  <div id="confirm"><h2 id="confirmTitle"></h2><p id="confirmText"></p><button type="button" id="confirmYes"></button><button type="button" id="confirmNo"></button></div>
+  <div id="alarm"><button type="button" id="alarmOk"></button><button type="button" id="alarmLook"></button><span id="alarmText"></span></div>
+</div>
+<script src="/app.js"></script>
+<script src="/mixer.js"></script>
+<script src="/widgets.js"></script>
+<script src="/raf.js"></script>
+<script src="/masaustu.js"></script>
+</body>
+</html>

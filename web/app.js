@@ -201,7 +201,7 @@
   var noteEl = document.getElementById('note');
   var barEl = document.getElementById('bar');
   var token = null, deck = null, noteTimer = null, loading = false, painters = {}, pingTimer = null, paused = false;
-  var tabsEl = document.getElementById('tabs'), at = 0, states = {}, swipe = null;
+  var tabsEl = document.getElementById('tabs'), at = 0, states = {}, swipe = null, idle = false;
   var pinEl = document.getElementById('pin'), pinned = false, front = null, fingers = 0, guard = 0, mine = null;
   try { pinned = localStorage.getItem('deckPinned') === '1'; } catch (e) {}
   try { token = localStorage.getItem('deckToken'); } catch (e) {}
@@ -213,7 +213,8 @@
     var x = new XMLHttpRequest();
     x.open(method, url, true);
     x.timeout = 10000;
-    if (token) { x.setRequestHeader('X-Deck-Token', token); x.setRequestHeader('X-Deck-Kind', kind); }
+    if (window.DeckDesk) x.setRequestHeader('X-Deck-Desk', window.DeckDesk); // bilgisayarın masaüstündeki sayfa
+    else if (token) { x.setRequestHeader('X-Deck-Token', token); x.setRequestHeader('X-Deck-Kind', kind); }
     if (body) x.setRequestHeader('Content-Type', 'application/json');
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
@@ -235,8 +236,37 @@
     if (!stay) noteTimer = setTimeout(function () { noteEl.className = ''; }, 3000);
   }
 
+  // Bilgisayardaki "Tuşları düzenle" bu adresle açılır: tarayıcı eşleşmemişse kodu kendisi alır, sonra düzenleme ekranı gelir.
+  // Kodu yalnızca bu bilgisayardan açılan sayfa alabilir; ağdaki cihazlara sunucu vermez.
+  var direct = location.hash === '#duzenle' && location.hostname === '127.0.0.1', asked = false;
+  if (direct && window.history.replaceState) window.history.replaceState(null, '', location.pathname);
+  window.addEventListener('hashchange', function () { if (location.hash === '#duzenle') window.location.reload(); }, false); // panel bu sekmede zaten açıksa
+  function pairHere() {
+    asked = true;
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/yerel', true);
+    x.timeout = 10000;
+    x.setRequestHeader('X-Deck-Local', '1');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var code = '';
+      try { code = JSON.parse(x.responseText).code; } catch (e) {}
+      if (!code) return showPair();
+      call('POST', '/api/pair', { code: code }, function (status, data) {
+        if (status !== 200) return showPair();
+        token = data.token;
+        store('deckToken', token);
+        load();
+      });
+    };
+    x.send();
+  }
+
   function showPair() {
+    if (document.getElementById('masa')) return;
+    if (direct && !asked) { token = null; return pairHere(); }
     token = null; deck = null;
+    if (window.DeckIdle) window.DeckIdle.close();
     window.DeckWidgets.use([]);
     document.getElementById('ask').hidden = true;
     if (window.DeckEdit) window.DeckEdit.close();
@@ -254,7 +284,7 @@
     if (on === offline) return;
     offline = on;
     deckEl.className = on ? 'grid offline' : 'grid';
-    if (on) note('Bilgisayara ulaşılamıyor. Yeniden deneniyor.', true);
+    if (on) note('Bilgisayara ulaşılamıyor, yeniden deneniyor. PanDeck açık mı, aynı ağda mısın?', true);
     else noteEl.className = '';
   }
 
@@ -304,7 +334,7 @@
     page.buttons.forEach(function (b) { deckEl.appendChild(b.widget ? makeWidget(b, widgets) : makeKey(b)); });
     applyStates(states);
     layout();
-    window.DeckWidgets.use(widgets);
+    if (!idle) window.DeckWidgets.use(widgets);
     drawTabs(tabsEl, deck.pages, at, function (n) { if (n !== at) show(n, n > at ? 1 : -1); });
     tabsEl.hidden = deck.pages.length < 2;
     if (!page.buttons.length) {
@@ -331,7 +361,7 @@
   }
 
   function drawPin() {
-    pinEl.className = pinned ? 'tool on' : 'tool';
+    pinEl.className = pinned ? 'tool cap on' : 'tool cap';
     pinEl.setAttribute('aria-pressed', String(pinned));
   }
 
@@ -611,6 +641,7 @@
       show(remembered(data.pages));
       if (deck.pages[at].buttons.some(function (b) { return b.pc; })) schedule(50);
       follow(data.front);
+      if (direct) { direct = false; document.getElementById('editOpen').click(); }
     });
   }
 
@@ -675,11 +706,16 @@
     }
   }
   ['input', 'focus', 'blur'].forEach(function (t) { codeEl.addEventListener(t, drawDigits, false); });
+  codeEl.addEventListener('input', function () { if (codeEl.value.replace(/\D/g, '').length === 6) sendCode(); }, false); // altıncı hanede kendiliğinden
   drawDigits();
 
-  pairEl.addEventListener('submit', function (e) {
-    e.preventDefault();
+  var pairingNow = false;
+  function sendCode() {
+    if (pairingNow) return;
+    if (codeEl.value.replace(/\D/g, '').length !== 6) { codeEl.focus(); return note('Kodun 6 hanesini de gir.'); }
+    pairingNow = true;
     call('POST', '/api/pair', { code: codeEl.value }, function (status, data) {
+      pairingNow = false;
       if (status !== 200) { codeEl.value = ''; drawDigits(); return note(data.error || 'Bilgisayara ulaşılamıyor.'); }
       token = data.token;
       try { localStorage.setItem('deckToken', token); } catch (err) { note('Safari özel modda: kod her açılışta istenecek.'); }
@@ -688,7 +724,8 @@
       window.scrollTo(0, 0);
       load();
     });
-  }, false);
+  }
+  pairEl.addEventListener('submit', function (e) { e.preventDefault(); sendCode(); }, false);
   deckEl.addEventListener('touchstart', swipeStart, false);
   deckEl.addEventListener('touchmove', swipeMove, false);
   deckEl.addEventListener('touchend', swipeEnd, false);
@@ -707,6 +744,9 @@
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); }, false);
   // edit.js bu ortak parçaları kullanır.
   window.DeckPanel = {
+    kind: kind, ready: function () { return !!deck && !paused; },
+    // Bekleme ekranı açıkken sayfadaki widget'lar bilgi sormaz; kapanınca sayfa yeniden kurulur.
+    idle: function (on) { idle = on; if (!on && deck && !paused) show(at); else if (!on) window.DeckWidgets.use([]); },
     page: function () { return at; }, drawTabs: drawTabs,
     remember: function (i, name) { store('deckPage', i); store('deckPageName', name); },
     call: call, note: note, place: place, setLook: setLook, look: function () { return look; }, colors: COLORS, sized: sized, icons: ICONS, face: face, sample: sample, reading: reading, metricColor: metricColor, hsl: hsl, gray: GRAY, showPair: showPair,
@@ -718,5 +758,5 @@
     }
   };
   // Diğer dosyalar da yüklenince başlar.
-  document.addEventListener('DOMContentLoaded', function () { schedule(4000); if (token) load(); else showPair(); }, false);
+  document.addEventListener('DOMContentLoaded', function () { if (document.getElementById('masa')) return; schedule(4000); if (token) load(); else showPair(); }, false);
 })();

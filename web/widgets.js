@@ -30,6 +30,10 @@
     sistem: { name: 'Bilgisayar özeti', text: 'İşlemci, ekran kartı, bellek', icon: 'desktop', size: [2, 1], min: [2, 1] },
     olcum: { name: 'Ölçüm grafiği', text: 'Tek değer, son 5 dakika', icon: 'pulse', size: [2, 1], min: [1, 1] },
     takvim: { name: 'Takvim', text: 'Bu ay', icon: 'calendar', size: [2, 2], min: [2, 2] },
+    not: { name: 'Hızlı not', text: 'Bütün cihazlarda aynı not', icon: 'text', size: [2, 2], min: [2, 1] },
+    obs: { name: 'OBS durumu', text: 'Kayıt, sahne, mikrofon', icon: 'record', size: [2, 1], min: [2, 1] },
+    sesli: { name: 'Micup kanalları', text: 'Seste kimler var, dokun gir', icon: 'headphones', size: [4, 4], min: [2, 2] },
+    gonder: { name: 'Bilgisayara gönder', text: 'Yazıyı panoya koy, bağlantıyı aç', icon: 'paste', size: [4, 2], min: [2, 2] },
     bosluk: { name: 'Boşluk', text: 'Tuşların arasını açar', icon: 'deselect', size: [1, 1], min: [1, 1] }
   };
 
@@ -70,12 +74,15 @@
         else { size = Math.min(h * (room ? .46 : .6), w * (b.option === 'saniye' ? .22 : .34)); px(time, size); px(date, clamp(size * .27, 13, 26)); }
       },
       tick: function (now) {
-        put(date, now.getDate() + ' ' + MONTHS[now.getMonth()] + ' ' + DAYS[now.getDay()]);
+        put(date, day(now));
         if (!hands) return put(time, two(now.getHours()) + ':' + two(now.getMinutes()) + (b.option === 'saniye' ? ':' + two(now.getSeconds()) : ''));
         [now.getHours() % 12 * 30 + now.getMinutes() / 2, now.getMinutes() * 6 + now.getSeconds() / 10, now.getSeconds() * 6].forEach(function (a, i) { hands[i].setAttribute('transform', 'rotate(' + a + ' 50 50)'); });
       }
     };
   };
+
+  // Bekleme ekranı da kullanır.
+  function day(now) { return now.getDate() + ' ' + MONTHS[now.getMonth()] + ' ' + DAYS[now.getDay()]; }
 
   MAKE.takvim = function (box) {
     var head = el('div', 'head'), grid = el('div', 'days'), shown = '';
@@ -111,13 +118,14 @@
   MAKE.hava = function (box, b) {
     var city = b.option.split('|')[0], head = el('div', 'head', city || 'Hava durumu'), now = el('div', 'now'), more = el('div', 'soft more'), days = el('div', 'week'), size = [0, 0], data = null;
     [head, now, more, days].forEach(function (e) { box.appendChild(e); });
+    if (!city) box.addEventListener('click', function () { if (window.DeckEdit) window.DeckEdit.widget(b.id); }, false);
     function paint() {
       var w = size[0], h = size[1], d = data;
       now.innerHTML = days.innerHTML = '';
       head.hidden = h < 84;
       if (!d || d.temp == null) {
         more.hidden = false;
-        return put(more, !city ? 'Şehrini Düzenle\'den seç.' : d && d.error ? d.error : 'Alınıyor…');
+        return put(more, !city ? window.DeckEdit ? 'Şehrini seçmek için dokun.' : 'Şehrini Düzenle\'den seç.' : d && d.error ? d.error : 'Alınıyor…');
       }
       var s = sky(d.code, d.day), big = clamp(Math.min(h * (h > 230 ? .24 : .36), w * .26), 26, 88);
       now.innerHTML = draw(SKY[s[0]]);
@@ -185,7 +193,7 @@
       needs: 'mixer',
       fit: function (w, h) {
         var tall = h > 200 && h > w * .62, size = tall ? Math.min(w - 24, h - 154) : Math.min(h - 24, w * .44, Math.max(70, w - 194)), few = !tall && w - size < 188, tiny = !tall && h < 112;
-        box.className = 'widget w-muzik' + (tall ? ' tall' : '') + (few ? ' few' : '') + (h < 118 ? ' low' : '') + (tall && w < 200 || !tall && w - size < 215 ? ' slim' : '') + (tiny ? ' tiny' : '');
+        box.className = 'widget w-muzik' + (tall ? ' tall' : '') + (few ? ' few' : '') + (h < 118 ? ' low' : '') + (tall && w < 200 || !tall && w - size < 215 ? ' slim' : '') + (tiny ? ' tiny' : '') + (!tall && !tiny && w < 180 ? ' bare' : '');
         art.style.width = art.style.height = Math.round(size) + 'px';
         art.style.marginTop = tall ? '' : Math.round((h - 24 - size) / 2) + 'px';
         px(title, clamp(Math.min(w * .062, h * .11), 15, 28));
@@ -199,7 +207,8 @@
   };
 
   MAKE.ses = function (box, b) {
-    var rows = {}, order = null, height = 0, inner = 0;
+    var rows = {}, order = null, height = 0, inner = 0, tight = false;
+    function brief() { if (rows.genel) put(rows.genel.line.querySelector('.name'), tight > 1 ? '' : tight ? 'Ses' : 'Genel ses'); } // dar kutuda uzun ad kesilmesin
     function lay() {
       var n = box.children.length, i, h = Math.floor(Math.min(92, inner / Math.max(1, Math.min(n, Math.floor(inner / 62)))));
       for (i = 0; i < n; i++) { box.children[i].style.height = h + 'px'; box.children[i].hidden = (i + 1) * h > inner + 1; }
@@ -207,7 +216,7 @@
     }
     return {
       needs: 'mixer',
-      fit: function (w, h) { height = h; inner = h - 12; box.className = 'widget w-ses' + (w < 300 ? ' slim' : ''); lay(); },
+      fit: function (w, h) { height = h; inner = h - 12; tight = w < 160 ? 2 : w < 200 ? 1 : 0; brief(); box.className = 'widget w-ses' + (w < 300 ? ' slim' : ''); lay(); },
       update: function (d) {
         var all = [{ id: 'genel', name: 'Genel ses', volume: d.master.volume, muted: d.master.muted }].concat(b.option === 'hepsi' ? d.apps : []);
         var ids = all.map(function (a) { return a.id; }).join();
@@ -224,6 +233,7 @@
           lay();
         }
         all.forEach(function (a) { rows[a.id].update(a); });
+        brief();
       }
     };
   };
@@ -238,7 +248,7 @@
       box.appendChild(r);
       return { root: r, value: value, temp: temp, fill: fill, m: m };
     });
-    box.addEventListener('click', function () { window.DeckPc.open(); }, false);
+    box.addEventListener('click', function () { if (window.DeckPc) window.DeckPc.open(); }, false);
     return {
       needs: 'pc',
       fit: function (w, h) {
@@ -309,6 +319,244 @@
     };
   };
 
+  // Yazı durunca kaydedilir. Aynı anda başka cihazda da değiştiyse iki yazının satırları birleşir.
+  MAKE.not = function (box) {
+    var head = el('div', 'head', 'Hızlı not'), text = el('textarea'), rev = 0, saved = '', timer = null, sending = false, ready = false;
+    text.maxLength = 4000; text.placeholder = 'Aklına geleni yaz…'; text.setAttribute('aria-label', 'Hızlı not'); text.spellcheck = false; text.disabled = true;
+    box.appendChild(head); box.appendChild(text);
+    own(text);
+    function merge(mine, other) {
+      var have = mine.split('\n');
+      return mine.concat(other.split('\n').filter(function (l) { return l && have.indexOf(l) < 0; }).map(function (l) { return '\n' + l; }).join('')).slice(0, 4000);
+    }
+    function later(ms) { clearTimeout(timer); timer = setTimeout(save, ms); }
+    function save() {
+      clearTimeout(timer);
+      if (!ready || sending || text.value === saved) return;
+      var now = text.value;
+      sending = true;
+      P.call('POST', '/api/not', { text: now, rev: rev }, function (status, d) {
+        sending = false;
+        if (status === 200) { rev = d.rev; saved = now; if (text.value !== now) later(300); }
+        else if (status === 409) { rev = d.rev; saved = d.text; text.value = merge(text.value, d.text); later(50); }
+        else { if (status !== 0) fail(status, d); later(5000); }
+      });
+    }
+    text.addEventListener('input', function () { later(700); }, false);
+    text.addEventListener('blur', save, false);
+    return {
+      needs: 'not',
+      fit: function (w, h) { var low = h < 104; head.hidden = low; text.style.height = Math.max(20, h - (low ? 20 : 52)) + 'px'; },
+      update: function (d) {
+        if (sending || ready && (d.rev < rev || text.value !== saved)) return; // yazılan yazı ezilmesin
+        rev = d.rev; saved = d.text; ready = true; text.disabled = false;
+        if (text.value !== d.text) text.value = d.text;
+      }
+    };
+  };
+
+  MAKE.obs = function (box) {
+    var top = el('div', 'now'), dot = el('i'), time = el('b', '', 'OBS'), scene = el('div', 'scene', 'Bakılıyor…'), more = el('div', 'soft');
+    top.appendChild(dot); top.appendChild(time);
+    [top, scene, more].forEach(function (e) { box.appendChild(e); });
+    return {
+      needs: 'obs',
+      fit: function (w, h) {
+        var size = clamp(Math.min(h * .27, w * .13), 20, 52);
+        more.hidden = h < 84;
+        px(top, size); px(scene, clamp(size * .55, 14, 22)); px(more, clamp(size * .42, 13, 17));
+        box.className = 'widget w-obs' + (h > 130 ? ' roomy' : '');
+      },
+      update: function (d) {
+        var run = d.open && (d.stream || d.record), on = !!run && !(d.paused && !d.stream);
+        dot.className = d.stream ? 'live' : on ? 'rec' : '';
+        put(time, !d.open ? 'OBS kapalı' : d.stream ? 'Yayın ' + d.stream : d.record ? d.record : 'Kayıt yok');
+        scene.hidden = !d.open;
+        put(scene, d.scene || '–');
+        var parts = d.open ? [] : [d.off ? 'OBS ayarlarında WebSocket sunucusunu aç.' : 'Açılınca kayıt süresi ve sahne burada görünür.'];
+        if (d.open) {
+          if (d.record && d.paused) parts.push('Kayıt duraklatıldı');
+          if (d.stream && d.record) parts.push('Kayıt ' + d.record);
+          if (d.muted != null) parts.push(d.muted ? 'Mikrofon kapalı' : 'Mikrofon açık');
+          if (run) parts.push(d.lost ? 'Düşen kare %' + String(d.lost).replace('.', ',') : 'Düşen kare yok');
+        }
+        put(more, parts.join(', '));
+        more.className = 'soft' + (d.open ? '' : ' wrap') + (d.open && run && (d.lost >= 1 || d.muted) ? ' bad' : '');
+      }
+    };
+  };
+
+  // Micup'taki ses kanalları: dolu olanlar içindekilerle birer kart, boş olanlar altta düğme. Dokununca o kanala girilir.
+  MAKE.sesli = function (box) {
+    var head = el('div', 'head'), bar = el('div', 'acts'), list = el('div', 'items'), shown = null, busy = null, data = null, wide = 1, high = 0, tight = false;
+    box.appendChild(head); box.appendChild(bar); box.appendChild(list);
+    // Ses düğmeleri: istenen durum gönderilir, Micup'ta gerçekten değişince düğme değişir.
+    function act(what, on) {
+      if (busy) return;
+      busy = what; paint();
+      P.call('POST', '/api/sesli', { set: what, on: on }, function (status, d) {
+        busy = null;
+        if (status === 200) give('sesli', d.view); else fail(status, d);
+        paint(); soon('sesli', 300);
+      });
+    }
+    function acts(d) {
+      bar.innerHTML = '';
+      var all = [];
+      if (d.mic != null) all.push(['mic', d.mic ? 'mic' : 'mic-off', tight ? d.mic ? 'Mikrofon' : 'Kapalı' : d.mic ? 'Mikrofon açık' : 'Mikrofon kapalı', !d.mic, d.mic, 'Mikrofon']);
+      if (d.ear != null) all.push(['ear', 'headphones', tight && d.ear ? 'Ses' : d.ear ? 'Ses açık' : 'Ses kapalı', !d.ear, d.ear, 'Ses']);
+      if (d.leave) all.push(['here', 'leave', 'Ayrıl', false, true]);
+      bar.hidden = !all.length || high < 260;
+      list.style.height = Math.max(0, high - (bar.hidden ? 60 : 124)) + 'px';
+      all.forEach(function (a) {
+        var s = el('span', 'act'), b = el('button', a[3] ? 'off' : a[0] === 'here' ? 'go' : '');
+        s.style.width = 100 / all.length + '%';
+        b.innerHTML = draw(P.icons[a[1]]);
+        b.appendChild(el('span', '', busy === a[0] ? 'Bekle…' : a[2]));
+        b.setAttribute('aria-label', a[0] === 'here' ? 'Kanaldan ayrıl' : a[5] + (a[4] ? ' açık, kapat' : ' kapalı, aç'));
+        b.disabled = !!busy;
+        b.addEventListener('click', function () { act(a[0], !a[4]); }, false);
+        s.appendChild(b); bar.appendChild(s);
+      });
+    }
+    own(list);
+    function person(p) {
+      var r = el('div', 'who'), marks = el('span', 'marks'), said = [];
+      [['deaf', 'headphones', 'sağırlaştırılmış'], ['muted', 'mic-off', 'mikrofonu kapalı'], ['camera', 'camera', 'kamerası açık'], ['live', 'stream', 'yayında']].forEach(function (m) {
+        if (!p[m[0]] || m[0] === 'muted' && p.deaf) return;
+        var i = el('i', m[0]);
+        i.innerHTML = draw(P.icons[m[1]]); marks.appendChild(i); said.push(m[2]);
+      });
+      if (said.length) { marks.setAttribute('role', 'img'); marks.setAttribute('aria-label', said.join(', ')); r.appendChild(marks); }
+      var face = el('span', 'vface', (p.name.match(/[0-9A-Za-zÀ-ɏͰ-ӿ]/) || ['•'])[0].toUpperCase());
+      face.setAttribute('aria-hidden', 'true');
+      r.appendChild(face); r.appendChild(el('span', 'name', p.name));
+      return r;
+    }
+    function join(c) {
+      if (busy) return;
+      busy = c.name + c.nth; paint();
+      P.call('POST', '/api/sesli', { server: data.server, name: c.name, nth: c.nth }, function (status, d) {
+        busy = null;
+        if (status === 200) { P.note(c.name + ' kanalına girdin'); give('sesli', d.view); } else fail(status, d);
+        paint(); soon('sesli', 300);
+      });
+    }
+    function title(name, side, cls) {
+      var t = el('div', 'vtop');
+      if (side) t.appendChild(el('span', cls, side));
+      t.appendChild(el('b', '', name));
+      return t;
+    }
+    // Girilebilecek kanal: dolu ise kart, boş ise düğme.
+    function room(c) {
+      var wait = busy === c.name + c.nth, n = c.people.length, r = el('button', n ? 'vcard room' : 'room free', n ? null : wait ? 'Giriliyor…' : c.name);
+      if (n) { r.appendChild(title(c.name, wait ? 'Giriliyor…' : n + ' kişi', 'count')); c.people.forEach(function (p) { r.appendChild(person(p)); }); }
+      r.setAttribute('aria-label', c.name + ' kanalına gir, ' + (n ? c.people.map(function (p) { return p.name; }).join(', ') : 'boş'));
+      r.disabled = !!busy;
+      r.addEventListener('click', function () { join(c); }, false);
+      return r;
+    }
+    function say(text) { put(head, 'Micup kanalları'); list.innerHTML = ''; list.appendChild(el('p', 'soft', text)); }
+    function paint() {
+      if (!data) return;
+      var key = JSON.stringify([data, busy, wide, high, tight]);
+      if (key === shown) return;
+      shown = key;
+      var d = data, at = list.scrollTop;
+      acts(d);
+      if (!d.open) return say(d.small ? 'Micup küçültülmüş. Bilgisayarda penceresini aç; başka pencerelerin arkasında kalabilir.' : d.tray ? 'Micup tepside. Bilgisayarda penceresini aç; başka pencerelerin arkasında kalabilir.' : 'Micup açık değil.');
+      if (d.wait) return say('Micup okunuyor…');
+      if (d.stuck) return say('Micup yanıt vermiyor.');
+      put(head, d.server || 'Micup kanalları');
+      list.innerHTML = '';
+      var mine = d.channels.filter(function (c) { return c.here; })[0], cards = [];
+      if (d.here) {
+        var here = el('div', 'vcard here'), people = mine ? mine.people : d.here.with.map(function (n) { return { name: n }; });
+        here.appendChild(title(d.here.channel, 'Buradasın', 'tag'));
+        if (!mine) here.appendChild(el('div', 'soft', d.here.server + ' sunucusunda. Herkesi görmek için Micup\'ta o sunucuyu aç.'));
+        people.forEach(function (p) { here.appendChild(person(p)); });
+        cards.push([here, people.length + (mine ? 0 : 1)]);
+      } else list.appendChild(el('p', 'soft', 'Ses kanalında değilsin. Girmek için bir kanala dokun.'));
+      var rest = d.channels.filter(function (c) { return !c.here; }), empty = rest.filter(function (c) { return !c.people.length; });
+      rest.forEach(function (c) { if (c.people.length) cards.push([room(c), c.people.length]); });
+      // Kartlar sırayla en kısa sütuna konur.
+      var grid = el('div', 'vcols'), cols = [], n = Math.max(1, Math.min(wide, cards.length));
+      for (var i = 0; i < n; i++) { var c = el('div', 'vcol'); c.style.width = 100 / n + '%'; grid.appendChild(c); cols.push({ e: c, n: 0 }); }
+      cards.forEach(function (c) {
+        var low = cols.reduce(function (m, x) { return x.n < m.n ? x : m; });
+        low.e.appendChild(c[0]); low.n += c[1] + 2;
+      });
+      list.appendChild(grid);
+      if (empty.length) { list.appendChild(el('div', 'part soft', 'Boş kanallar')); empty.forEach(function (c) { list.appendChild(room(c)); }); }
+      if (!d.channels.length) list.appendChild(el('p', 'soft', "Kanalları görmek için Micup'ta bir sunucu aç."));
+      list.scrollTop = at;
+    }
+    return {
+      needs: 'sesli',
+      fit: function (w, h) {
+        high = h; tight = w < 440;
+        wide = Math.max(1, Math.floor((w - 28) / (w > 700 ? 320 : 290)));
+        box.className = 'widget w-sesli' + (w < 280 ? ' slim' : tight ? ' tight' : w > 700 ? ' wide' : '');
+        paint();
+      },
+      update: function (d) { data = d; if (!busy) paint(); }
+    };
+  };
+
+  // Cihazda yazılan veya yapıştırılan yazı bilgisayarın panosuna gider; içinde bağlantı varsa tarayıcıda açılır.
+  MAKE.gonder = function (box) {
+    var head = el('div', 'head', 'Bilgisayara gönder'), text = el('textarea'), bar = el('div', 'acts'), copy = el('button', '', 'Panoya koy'), open = el('button', '', 'Bağlantıyı aç'), busy = false;
+    text.maxLength = 10000; text.placeholder = 'Yaz veya yapıştır…'; text.setAttribute('aria-label', 'Gönderilecek yazı'); text.spellcheck = false;
+    [copy, open].forEach(function (b) { var s = el('span', 'act'); s.style.width = '50%'; s.appendChild(b); bar.appendChild(s); });
+    [head, text, bar].forEach(function (e) { box.appendChild(e); });
+    own(text);
+    function link() { var m = text.value.match(/(^|\s)((https?:\/\/|www\.)[^\s"<>]+)/i); return m ? m[2].replace(/[.,;:!?)]+$/, '') : ''; }
+    function paint() { copy.disabled = busy || !/\S/.test(text.value); open.disabled = busy || !link(); }
+    function send(body, said) {
+      if (busy) return;
+      var was = text.value;
+      busy = true; paint();
+      P.call('POST', '/api/gonder', body, function (status, d) {
+        busy = false;
+        if (status === 200) { if (text.value === was) text.value = ''; text.blur(); P.note(said); } else fail(status, d);
+        paint();
+      });
+    }
+    copy.addEventListener('click', function () { send({ text: text.value }, 'Bilgisayarın panosunda, Ctrl+V ile yapıştır'); }, false);
+    open.addEventListener('click', function () { send({ text: link(), open: true }, 'Bilgisayarda açıldı'); }, false);
+    text.addEventListener('input', paint, false);
+    paint();
+    // Kutu, klavye açıkken de düğmeler görünsün diye çok uzamaz.
+    return { fit: function (w, h) { text.style.height = clamp(h - 124, 40, 220) + 'px'; } };
+  };
+
+  // Yalnızca masaüstünde: telefonlar bu listeye ulaşamaz.
+  MAKE.pano = function (box) {
+    var head = el('div', 'head'), clean = el('button', 'clean', 'Temizle'), list = el('div', 'items'), shown = null;
+    head.appendChild(clean); head.appendChild(el('span', '', 'Pano geçmişi'));
+    box.appendChild(head); box.appendChild(list);
+    function send(change, done) { P.call('POST', '/api/pano', change, function (status, d) { if (status === 200) { give('pano', d); if (done) done(); soon('pano', 300); } else fail(status, d); }); }
+    clean.addEventListener('click', function () { send({ clear: true }); }, false);
+    return {
+      needs: 'pano',
+      fit: function (w, h) { list.style.height = Math.max(0, h - 60) + 'px'; },
+      update: function (d) {
+        var key = JSON.stringify(d.items);
+        if (key === shown) return;
+        shown = key;
+        clean.hidden = !d.items.length;
+        list.innerHTML = '';
+        if (!d.items.length) list.appendChild(el('p', 'soft', 'Kopyaladığın yazılar burada görünür. Bilgisayar kapanınca silinir.'));
+        d.items.forEach(function (i) {
+          var r = el('button', '', i.text.replace(/\s+/g, ' '));
+          r.addEventListener('click', function () { send({ copy: i.id }, function () { P.note('Kopyalandı'); }); }, false);
+          list.appendChild(r);
+        });
+      }
+    };
+  };
+
   // Sayaç bu cihazda sürer; sayfa değişse veya yenilense de kaldığı yerden devam eder.
   var timers = {}, sound = null;
   try { timers = JSON.parse(localStorage.getItem('deckTimers')) || {}; } catch (e) {}
@@ -357,7 +605,7 @@
     return {
       fit: function (w, h) {
         var side = h < 150; // alçak kutuda düğmeler sayının yanına geçer
-        box.className = 'widget w-sayac' + (side ? ' side' : '') + (side && w < 230 ? ' slim' : '') + (left(m) <= 0 ? ' over' : '');
+        box.className = 'widget w-sayac' + (side ? ' side' : '') + (side && w < 230 ? ' slim' : '') + (side && w < 230 && h < 104 ? ' mini' : '') + (left(m) <= 0 ? ' over' : '');
         px(time, side && w < 230 ? clamp(w * (long ? .17 : .21), 24, 40) : side ? clamp(Math.min(h * .5, w * (long ? .17 : .2)), 26, 64) : clamp(Math.min((h - 90) * .72, w * .28), 34, 120));
       },
       tick: tick
@@ -385,7 +633,7 @@
 
   // ---------- Veri ----------
   // Yalnızca açık sayfadaki widget'ların istediği bilgi sorulur; ekran kapalıyken hiçbiri sorulmaz.
-  var SOURCES = { mixer: ['/api/mixer', 1500], pc: ['/api/pc', 2000], todo: ['/api/todo', 5000] };
+  var SOURCES = { mixer: ['/api/mixer', 1500], pc: ['/api/pc', 2000], todo: ['/api/todo', 5000], not: ['/api/not', 4000], obs: ['/api/obs', 2000], sesli: ['/api/sesli', 2000], pano: ['/api/pano', 1500] };
   var active = [], jobs = {}, clockTimer = null;
 
   function give(name, d) { active.forEach(function (a) { if (a.w.needs === name) a.w.update(d); }); }
@@ -424,5 +672,7 @@
   }
 
   setInterval(expire, 500);
-  window.DeckWidgets = { make: make, use: use, kinds: KINDS };
+  window.DeckWidgets = { make: make, use: use, kinds: KINDS, ask: ask, el: el, put: put, give: give, day: day,
+    sky: function (code, light) { var s = sky(code, light); return [draw(SKY[s[0]]), s[1]]; },
+    add: function (id, source, build) { MAKE[id] = build; SOURCES[id] = source; } };
 })();

@@ -3,8 +3,9 @@ use crate::Lock;
 use crate::config::{sha, text, Action, Button, Deck, Store};
 use crate::http::{self, Reply, Request};
 use crate::pair::Pairing;
+use crate::note::Note;
 use crate::todo::Todo;
-use crate::{apps, config, front, jog, keys, look, mic, mixer, obs, output, pages, pc, power, setup, share, song, steps, update, weather, widget};
+use crate::{apps, clip, config, desk, front, jog, keys, look, mic, mixer, obs, output, pages, pc, power, setup, share, shelf, song, steps, update, voice, weather, widget};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, TcpListener};
@@ -20,6 +21,10 @@ const FILES: &[(&str, &str, &[u8])] = &[
     ("/jog.js", "application/javascript; charset=utf-8", include_bytes!("../web/jog.js")),
     ("/widgets.js", "application/javascript; charset=utf-8", include_bytes!("../web/widgets.js")),
     ("/setup.js", "application/javascript; charset=utf-8", include_bytes!("../web/setup.js")),
+    ("/raf.js", "application/javascript; charset=utf-8", include_bytes!("../web/raf.js")),
+    ("/masaustu.js", "application/javascript; charset=utf-8", include_bytes!("../web/masaustu.js")),
+    ("/masaustu.css", "text/css; charset=utf-8", include_bytes!("../web/masaustu.css")),
+    ("/bekleme.js", "application/javascript; charset=utf-8", include_bytes!("../web/bekleme.js")),
     ("/mixer.js", "application/javascript; charset=utf-8", include_bytes!("../web/mixer.js")),
     ("/style.css", "text/css; charset=utf-8", include_bytes!("../web/style.css")),
     ("/reaktor.svg", "image/svg+xml", include_bytes!("../web/reaktor.svg")),
@@ -35,6 +40,9 @@ const FILES: &[(&str, &str, &[u8])] = &[
     ("/bamboo.svg", "image/svg+xml", include_bytes!("../web/bamboo.svg")),
     ("/icon.png", "image/png", include_bytes!("../web/icon.png")),
 ];
+const DESK_PAGE: &[u8] = include_bytes!("../web/masaustu.html");
+/// Masaüstündeki sayfanın ulaşabildikleri; tuşlara ve ayarlara ulaşamaz.
+const DESK_API: &[&str] = &["/api/masa", "/api/pano", "/api/pc", "/api/mixer", "/api/song", "/api/todo", "/api/not", "/api/obs", "/api/weather", "/api/city", "/api/gun", "/api/dosya", "/api/baslat", "/api/simge"];
 const LOCAL_PAGE: &[u8] = include_bytes!("../web/local.html");
 const MANAGE_PAGE: &[u8] = include_bytes!("../web/yonet.html");
 const JSON: &str = "application/json; charset=utf-8";
@@ -48,6 +56,9 @@ pub struct State {
     pub pairing: Mutex<Pairing>,
     pub paused: AtomicBool,
     todo: Mutex<Todo>,
+    note: Mutex<Note>,
+    /// Masaüstündeki sayfanın anahtarı; her açılışta değişir, hiçbir yere yazılmaz.
+    pub desk: String,
     pub port: u16,
     icons: Mutex<HashMap<String, Vec<u8>>>,
     app_version: String,
@@ -56,7 +67,9 @@ pub struct State {
 impl State {
     pub fn new(store: Store, pairing: Pairing) -> State {
         let all: String = FILES.iter().map(|f| String::from_utf8_lossy(f.2)).collect::<String>() + include_str!("../web/zen.css") + include_str!("../web/heroes.css"); // tema dosyası değişince de cihazlar yenilensin
-        State { todo: Mutex::new(Todo::load(store.path.with_file_name("liste.json"))), port: store.deck.port, store: Mutex::new(store), pairing: Mutex::new(pairing), paused: AtomicBool::new(false),
+        let mut key = [0u8; 24];
+        getrandom::fill(&mut key).expect("Windows rastgele sayı üretemedi");
+        State { note: Mutex::new(Note::load(store.path.with_file_name("not.txt"))), desk: key.iter().map(|b| format!("{b:02x}")).collect(), todo: Mutex::new(Todo::load(store.path.with_file_name("liste.json"))), port: store.deck.port, store: Mutex::new(store), pairing: Mutex::new(pairing), paused: AtomicBool::new(false),
             icons: Mutex::new(HashMap::new()), app_version: sha(&all)[..12].into() }
     }
     pub fn deck(&self) -> Arc<Deck> {
@@ -128,6 +141,9 @@ fn at_home(state: &State, req: &Request) -> bool {
 /// Bilgisayardaki sayfaların kendi isteği: başka bir site bu başlığı izinsiz gönderemez.
 fn from_own_page(state: &State, req: &Request) -> bool { at_home(state, req) && req.header("x-deck-local") == "1" }
 
+/// Masaüstündeki widget sayfası.
+fn from_desk(state: &State, req: &Request) -> bool { at_home(state, req) && !state.desk.is_empty() && sha(req.header("x-deck-desk")) == sha(&state.desk) }
+
 /// Cihaz listesi ve yedekler. Ağdaki cihazlar, eşleşmiş olsalar bile, bunlara ulaşamaz.
 fn manage(state: &State, req: &Request, what: &str) -> Reply {
     let done = |r: Result<(), String>| r.map_or_else(|e| error(400, &e), |_| reply(200, json!({ "ok": true })));
@@ -169,8 +185,8 @@ fn gate(state: &State, req: &Request) -> Result<(), Reply> {
     if !own_host(host, &std::env::var("COMPUTERNAME").unwrap_or_default()) { return Err(error(403, "Paneli bilgisayarın IP adresiyle aç")); }
     if !origin.is_empty() && !origin.strip_prefix("http://").is_some_and(|o| o.eq_ignore_ascii_case(host)) { return Err(error(403, "Başka siteden istek kabul edilmez")); }
     if req.length() <= 2000 || req.url == "/api/yerel/yukle" && req.length() <= 900_000 && from_own_page(state, req) { return Ok(()); }
-    if !state.pairing.held().known(req.header("x-deck-token")) { return Err(error(401, "Eşleştirme gerekli")); }
-    if req.url == "/api/save" && req.length() <= 400_000 { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
+    if !from_desk(state, req) && !state.pairing.held().known(req.header("x-deck-token")) { return Err(error(401, "Eşleştirme gerekli")); }
+    if req.url == "/api/save" && req.length() <= 400_000 || req.url == "/api/not" && req.length() <= 30_000 || req.url == "/api/gonder" && req.length() <= 65_000 { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
 }
 
 /// OBS tuşlarının durumu ve, cihazın açık sayfasındaysa, bilgisayar bilgileri ile ses çıkışı. Görünmeyen bilgi ölçülmez.
@@ -231,6 +247,7 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
         if let Some((kind, body)) = url.strip_prefix("/covers/").and_then(song::cover_file) { return raw(kind, body); }
         if at_home(state, req) {
             if url == "/yerel" { return Reply { policy: LOCAL, ..raw(FILES[0].1, LOCAL_PAGE.to_vec()) }; }
+            if url == "/masaustu" { return raw(FILES[0].1, DESK_PAGE.to_vec()); }
             if url == "/yonet" { return Reply { policy: LOCAL, ..raw(FILES[0].1, MANAGE_PAGE.to_vec()) }; }
         }
         // Kod ekranını yalnızca o sayfanın kendisi açık tutabilir.
@@ -252,7 +269,9 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
     }
     if !url.starts_with("/api/") { return error(404, "Bulunamadı"); }
     if let Some(what) = url.strip_prefix("/api/yerel/") { return if from_own_page(state, req) { manage(state, req, what) } else { error(403, "Bu işlem yalnızca bilgisayarda yapılır") }; }
-    {
+    if from_desk(state, req) {
+        if !DESK_API.contains(&url.as_str()) { return error(403, "Masaüstünden yapılamaz"); }
+    } else {
         let (mut p, token) = (state.pairing.held(), req.header("x-deck-token"));
         if !p.known(token) { return error(401, "Eşleştirme gerekli"); }
         p.saw(token, req.header("x-deck-kind"), req.ip.to_string());
@@ -322,7 +341,7 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             let mut store = state.store.held();
             store.sync();
             match store.save_look(&input) {
-                Ok(()) => reply(200, json!({ "version": store.deck.version, "look": store.deck.look.view() })),
+                Ok(()) => { desk::refresh(); reply(200, json!({ "version": store.deck.version, "look": store.deck.look.view() })) }
                 Err(e) => error(400, &e),
             }
         }
@@ -332,10 +351,63 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             let mut todo = state.todo.held();
             match todo.change(&input) { Ok(()) => reply(200, todo.view()), Err(e) => error(400, &e) }
         }
+        (true, _, "/api/not") => reply(200, state.note.held().view()),
+        (_, true, "/api/not") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            let mut note = state.note.held();
+            match note.save(&input) { Ok(true) => reply(200, note.view()), Ok(false) => reply(409, note.view()), Err(e) => error(400, &e) }
+        }
+        (_, true, "/api/gonder") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            let sent = input["text"].as_str().unwrap_or("").trim();
+            if sent.is_empty() || sent.chars().count() > 10_000 { return error(400, "Yazı boş veya çok uzun"); }
+            let done = if input["open"] == true { apps::web_address(sent).ok_or("Bu bir web adresi değil".to_string()).and_then(|a| apps::open(&a)) }
+                else { clip::put(&sent.replace("\r\n", "\n").replace('\n', "\r\n"), None) };
+            match done { Ok(()) => reply(200, json!({ "ok": true })), Err(e) => error(500, &e) }
+        }
+        (true, _, "/api/obs") => reply(200, obs::summary()),
+        (true, _, "/api/sesli") => reply(200, voice::view()),
+        (_, true, "/api/sesli") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            match voice::act(&input) { Ok(v) => reply(200, v), Err(e) => error(500, &e) }
+        }
+        (_, _, "/api/masa" | "/api/pano" | "/api/gun" | "/api/dosya" | "/api/baslat" | "/api/simge") if !from_desk(state, req) => error(403, "Bu işlem yalnızca bilgisayarda yapılır"),
+        (true, _, "/api/masa") => {
+            let (deck, mut v) = (state.deck(), desk::view());
+            // Masaüstünde şehir seçilmediyse paneldeki ilk hava widget'ının şehri gösterilir.
+            let city = deck.buttons().find(|b| matches!(&b.action, Action::Widget(w) if w == "hava") && widget::place(text(&b.source, "option")).is_some());
+            v["look"] = deck.look.view();
+            let own = desk::city();
+            v["city"] = if !own.is_empty() { json!({ "id": "masa", "option": own }) } else { city.map_or(Value::Null, |b| json!({ "id": b.id, "option": text(&b.source, "option") })) };
+            reply(200, v)
+        }
+        (_, true, "/api/masa") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            match desk::change(&input) { Ok(()) => reply(200, json!({ "ok": true })), Err(e) => error(500, &e) }
+        }
+        (_, _, "/api/gun" | "/api/dosya" | "/api/baslat") if get || post => {
+            let input = if post { let Some(b) = body(req) else { return error(400, "Geçersiz istek") }; Some(b) } else { None };
+            let run = match url.as_str() { "/api/gun" => shelf::days, "/api/dosya" => shelf::files, _ => shelf::apps };
+            run(input.as_ref()).map_or_else(|e| error(if post { 400 } else { 500 }, &e), |v| reply(200, v))
+        }
+        (true, _, "/api/simge") => shelf::icon(req.url.split_once("?k=").map_or("", |q| q.1)).map_or_else(|| error(404, "Simge yok"), |v| reply(200, v)),
+        (true, _, "/api/pano") => reply(200, clip::view()),
+        (_, true, "/api/pano") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if input["clear"] == true { clip::clear(); return reply(200, clip::view()); }
+            match clip::copy(input["copy"].as_u64().unwrap_or(0), desk::window()) { Ok(()) => reply(200, clip::view()), Err(e) => error(500, &e) }
+        }
         (true, _, "/api/weather") => {
             let id = req.url.split_once("?id=").map_or("", |q| q.1);
             let deck = state.deck();
+            if id == "bekleme" { // bekleme ekranı: paneldeki ilk şehir, yoksa masaüstündeki
+                let first = deck.buttons().filter(|b| matches!(&b.action, Action::Widget(w) if w == "hava")).find_map(|b| widget::place(text(&b.source, "option")));
+                return first.or_else(|| widget::place(&desk::city())).map_or_else(|| reply(200, json!({})), |(lat, lon)| reply(200, weather::now(lat, lon)));
+            }
             let place = deck.buttons().find(|b| b.id == id && matches!(&b.action, Action::Widget(w) if w == "hava")).and_then(|b| widget::place(text(&b.source, "option")));
+            let place = if id == "masa" && from_desk(state, req) { widget::place(&desk::city()) } else { place };
             match place { Some((lat, lon)) => reply(200, weather::now(lat, lon)), None => error(404, "Şehir seçilmedi") }
         }
         (_, true, "/api/city") => {
@@ -360,7 +432,7 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
         },
         (_, true, "/api/mixer") => {
             let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
-            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            if state.paused.load(Ordering::Relaxed) && !from_desk(state, req) { return error(500, "Panel bilgisayarda duraklatıldı"); }
             match mixer::set(input["id"].as_str().unwrap_or(""), input["volume"].as_u64(), input["muted"].as_bool()) {
                 Ok(()) => reply(200, json!({ "ok": true })),
                 Err(e) => error(500, &e),
@@ -368,7 +440,7 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
         }
         (_, true, "/api/song") => {
             let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
-            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            if state.paused.load(Ordering::Relaxed) && !from_desk(state, req) { return error(500, "Panel bilgisayarda duraklatıldı"); }
             match song::control(input["app"].as_str().unwrap_or(""), input["action"].as_str().unwrap_or("")) {
                 Ok(()) => reply(200, json!({ "ok": true })),
                 Err(e) => error(500, &e),
@@ -413,6 +485,7 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             if input["version"] != store.deck.version.as_str() { return error(409, "Tuşlar başka bir yerden değiştirildi"); }
             if let Err(e) = store.save(&input) { return error(400, &e); }
             steps::stop(); // tuşu değişen sıra ekranda görünmeden sürmesin
+            desk::refresh();
             let d = &store.deck;
             reply(200, json!({ "version": d.version, "pages": d.describe() }))
         }
