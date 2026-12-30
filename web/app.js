@@ -155,22 +155,16 @@
     key.setAttribute('data-color', b.color || '');
     key.setAttribute('data-icon', b.icon || '');
     function tint(c) {
-      var solid = look.keys === 'dolu', ground = look.keys === 'sade' ? GRAY : c;
-      if (/^(popart|ag|reaktor)$/.test(look.theme) && !solid) {
-        var comic = look.theme === 'popart', metal = look.theme === 'reaktor';
-        bg.style.backgroundColor = comic ? '#fffaf0' : metal ? '#191e26' : '#0e1b34';
-        var ink = comic ? '#202331' : metal ? '#69eeff' : '#b4d3ff';
-        if (look.keys === 'renkli' && b.color && c !== GRAY) ink = hsl(c, 75, comic ? 27 : 79);
-        bg.style.color = art.style.color = ink;
+      var solid = look.keys === 'dolu';
+      if (!solid) {
+        var light = look.theme === 'popart' || look.theme === 'zen';
+        var custom = look.keys === 'renkli' && c !== GRAY;
+        bg.style.backgroundColor = '';
+        bg.style.color = art.style.color = custom ? hsl(c, b.color ? 68 : 32, light ? 26 : 79) : '';
         return;
       }
-      if (look.theme === 'zen') {
-        bg.style.backgroundColor = solid ? hsl(c, 46, 82) : '#faf3e7';
-        art.style.color = c === GRAY || ground === GRAY ? '#191d17' : hsl(c, 60, 28);
-        return;
-      }
-      bg.style.backgroundColor = solid ? hsl(c, 62, c === GRAY ? 30 : c.h > 40 && c.h < 200 ? 27 : 36) : hsl(ground, 36, 20 * look.dim);
-      bg.style.color = art.style.color = c === GRAY ? '#dce4f1' : solid ? 'hsl(' + Math.round(c.h) + ',95%,92%)' : 'hsl(' + Math.round(c.h) + ',90%,78%)';
+      bg.style.backgroundColor = hsl(c, 62, c === GRAY ? 30 : c.h > 40 && c.h < 200 ? 27 : 36);
+      bg.style.color = art.style.color = c === GRAY ? '#dce4f1' : 'hsl(' + Math.round(c.h) + ',95%,92%)';
     }
     var own = b.color === 'gri' ? GRAY : COLORS.hasOwnProperty(b.color) ? { h: COLORS[b.color], s: 60 } : null;
     tint(own || GRAY);
@@ -318,6 +312,18 @@
       t.addEventListener('click', function () { pick(i); }, false);
       box.appendChild(t);
     });
+    if (box === tabsEl) {
+      var picker = document.createElement('select');
+      picker.className = 'console-pages';
+      picker.setAttribute('aria-label', 'Panel sayfası');
+      pages.forEach(function (p, i) {
+        var option = document.createElement('option');
+        option.textContent = p.name; option.value = String(i); picker.appendChild(option);
+      });
+      picker.selectedIndex = current;
+      picker.onchange = function () { pick(picker.selectedIndex); };
+      box.appendChild(picker);
+    }
     var on = box.children[current];
     if (on) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
   }
@@ -326,6 +332,44 @@
     deckEl.style.webkitTransition = deckEl.style.transition = animate ? '-webkit-transform .16s ease-out, transform .16s ease-out' : 'none';
     if (animate) deckEl.style.transition = 'transform .16s ease-out';
     deckEl.style.webkitTransform = deckEl.style.transform = x ? 'translate(' + x + 'px,0)' : '';
+  }
+
+  // Adapt only the stock Micup sequence. Custom order, sizes and columns use place().
+  function setupConsole(page) {
+    deckEl.removeAttribute('data-console');
+    deckEl.removeAttribute('data-pane');
+    if (page.columns !== 4 || page.buttons.length !== 13 ||
+        !window.CSS || !CSS.supports('display', 'grid')) return;
+    var expected = ['mic','headphones','camera','share','mic','volume-up','','leave','ses','phone','music','prev','next'];
+    if (!page.buttons.every(function (b, i) {
+      if (i === 8) return b.widget === 'ses' && b.w === 2 && b.h === 2;
+      return !b.widget && !b.pc && (b.w || 1) === 1 && (b.h || 1) === 1 &&
+        (b.icon === expected[i] || (i === 5 && b.icon === 'speaker') || (i === 6 && (!b.icon || b.icon === 'globe')));
+    })) return;
+    deckEl.setAttribute('data-console','yes');
+    var areas = ['mic','phones','camera','share','system','sound','launch','leave','mixer','call','effects','prev','next'];
+    areas.forEach(function (area, i) {
+      var slot = deckEl.children[i];
+      slot.style.gridArea = area;
+      if (area === 'leave' && !page.buttons[i].hold) slot.firstChild.setAttribute('data-exit','yes');
+      slot.setAttribute('data-group', i < 4 ? 'primary' : area === 'mixer' ? 'mixer' : 'shortcut');
+      if (i < 4) slot.setAttribute('data-number','0' + (i + 1));
+    });
+    function heading(name, title) {
+      var el = document.createElement('button');
+      el.type = 'button'; el.className = 'console-head'; el.style.gridArea = name;
+      el.textContent = title;
+      el.onclick = function () { selectPane(name); layout(); };
+      deckEl.appendChild(el);
+      return el;
+    }
+    var controls = heading('controls','Görüşme'), audio = heading('audio','Ses mikseri');
+    function selectPane(name) {
+      deckEl.setAttribute('data-pane', name);
+      controls.setAttribute('aria-pressed', name === 'controls');
+      audio.setAttribute('aria-pressed', name === 'audio');
+    }
+    selectPane('controls');
   }
 
   function show(i, from) {
@@ -337,6 +381,7 @@
     painters = {};
     var widgets = [];
     page.buttons.forEach(function (b) { deckEl.appendChild(b.widget ? makeWidget(b, widgets) : makeKey(b)); });
+    setupConsole(page);
     applyStates(states);
     layout();
     if (!idle) window.DeckWidgets.use(widgets);
@@ -417,10 +462,22 @@
   // tuşlar parmakla basılamayacak kadar daralır veya basıklaşırsa sayı kendiliğinden ayarlanır.
   function place(grid, columns) {
     var slots = Array.prototype.filter.call(grid.children, function (s) { return s.deckW; }), W = window.innerWidth, H = grid.clientHeight - 10;
-    if (grid === deckEl && look.theme === 'zen') {
-      grid.setAttribute('data-dense', slots.length > 18 || W < 360 ? 'yes' : 'no');
-      H = grid.clientHeight - parseFloat(window.getComputedStyle(grid).paddingTop);
+    if (grid === deckEl && grid.hasAttribute('data-console')) {
+      var split = grid.clientWidth >= 820 && grid.clientHeight >= 485;
+      grid.setAttribute('data-split', split ? 'yes' : 'no');
+      var heads = grid.querySelectorAll('.console-head');
+      for (var j = 0; j < heads.length; j++) heads[j].disabled = split;
+      slots.forEach(function (s) {
+        var cw = s.clientWidth, ch = s.clientHeight;
+        if (!cw || !ch) return;
+        s.setAttribute('data-width', cw < 125 ? 'narrow' : 'regular');
+        s.setAttribute('data-height', ch < 98 ? 'short' : ch < 145 ? 'compact' : 'regular');
+        s.deckCell = [cw, ch];
+        if (s.deckFit) s.deckFit(s.firstChild.clientWidth, s.firstChild.clientHeight);
+      });
+      return;
     }
+
     var n = slots.reduce(function (sum, s) { return sum + s.deckW * s.deckH; }, 0), wide = slots.reduce(function (m, s) { return Math.max(m, s.deckW); }, 1);
     if (!n || H < 0) return;
     var cols = Math.max(1, Math.min(columns, n));
@@ -532,7 +589,11 @@
     painters[b.id] = paint;
     if (b.hold) painters[b.hold.id] = function () { paint(last); };
     // w: yapılacak iş; tuşun kendisi veya basılı tutma işi.
-    function press(w, sure, to) {
+    function press(w, sure, to, exitApproved) {
+      if (!exitApproved && key.getAttribute('data-exit') === 'yes' && !w.power && !w.stream) {
+        up();
+        return ask(['Kanaldan ayrılmak istiyor musun?', 'Micup ayrılma kısayolu çalışacak.', 'Ayrıl'], function () { press(w, sure, to, true); });
+      }
       if (w.power && sure !== true) { up(); return ask(POWER[w.power], function () { press(w, true); }); }
       if (w.stream && sure !== true) {
         up();

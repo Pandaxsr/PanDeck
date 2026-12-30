@@ -143,7 +143,7 @@ Saatin yanındaki simgeye sağ tıkla, **Masaüstü widget'ları > Yerleştir ve
 
 <p align="center"><img src="docs/gorsel/temalar.jpg" alt="Dokuz temanın örnekleri" width="860"></p>
 
-**Düzenle > Görünüm**'de on iki tema, sekiz vurgu rengi, üç tuş biçimi ve üç köşe biçimi var. Seçimin bütün cihazlarda geçerli olur.
+**Düzenle > Görünüm**'de on üç tema, sekiz vurgu rengi, üç tuş biçimi ve üç köşe biçimi var. Seçimin bütün cihazlarda geçerli olur. Hazır **Micup** sayfasının tuş sırasını değiştirmediysen görüşme tuşları ve dikey ses mikseri yan yana dizilir; telefonda iki sekmeye ayrılır.
 
 ### OBS'i bağlama
 

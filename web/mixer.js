@@ -42,6 +42,10 @@
 
     function paint() {
       fill.style.width = now.volume + '%';
+      fill.setAttribute('data-level', now.volume);
+      value.setAttribute('data-percent', '%' + now.volume);
+      if (track.getAttribute('aria-orientation') === 'vertical') fill.style.height = now.volume + '%';
+      mute.setAttribute('aria-pressed', String(!!now.muted));
       value.innerHTML = '';
       value.appendChild(document.createTextNode(now.muted ? 'Kapalı' : '%' + now.volume));
       line.className = 'mix' + (now.muted ? ' muted' : '');
@@ -73,18 +77,21 @@
     }
 
     // Ses, dokunulan yere atlamaz; parmağın hareketi kadar değişir. Kulaklıkta ani yükselme olmaz.
-    function begin(x, y) { start = { x: x, y: y, from: now.volume, active: false }; }
+    function begin(x, y) {
+      start = { x: x, y: y, from: now.volume, active: false, vertical: track.getAttribute('aria-orientation') === 'vertical' };
+    }
     function drag(e, x, y) {
       if (!start) return;
       var dx = x - start.x, dy = y - start.y;
       if (!start.active) {
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-        if (Math.abs(dy) > Math.abs(dx)) { start = null; return; } // liste kaydırılıyor
-        start.active = true; start.x = x; dx = 0; touching++;
+        if (start.vertical ? Math.abs(dx) > Math.abs(dy) : Math.abs(dy) > Math.abs(dx)) { start = null; return; } // liste kaydırılıyor
+        start.active = true; start.x = x; start.y = y; dx = dy = 0; touching++;
         track.className = 'track held';
       }
       e.preventDefault();
-      setVolume(start.from + dx * 100 / track.offsetWidth);
+      var span = start.vertical ? track.offsetHeight : track.offsetWidth;
+      if (span) setVolume(start.from + (start.vertical ? -dy : dx) * 100 / span);
     }
     function finish() {
       if (start && start.active) { touching--; quiet = Date.now() + 400; }

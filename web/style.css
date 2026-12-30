@@ -956,15 +956,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   background: url(/panda.svg) center / auto 86% no-repeat, url(/bamboo.svg) right top / auto 130% no-repeat, linear-gradient(145deg,#456849,#142f26);
 }
 #sheet .theme[data-preview=panda] i { display: none; }
-[data-theme=panda] body, [data-theme=panda] #sheet, [data-theme=panda] #pc, [data-theme=panda] #gelen,
-[data-theme=panda] #mixer, [data-theme=panda] #jog, [data-theme=panda] #confirm {
-  background-image: url(/nest.svg), url(/bamboo.svg), radial-gradient(ellipse at 18% 0%, #264936, #0b1917 72%);
-  background-position: left bottom, right top, center;
-  background-size: 20% auto, 19% auto, cover;
-  background-repeat: no-repeat;
-}
-[data-theme=panda] body { background-position: left bottom 64px, right top, center; }
-[data-theme=panda] .bar { background: #11271f; box-shadow: inset 0 1px rgba(190,220,140,.28); }
 [data-theme=panda] #editOpen svg { visibility: hidden; }
 [data-theme=panda] #editOpen { background-image: url(/panda.svg); background-position: 7px center; background-size: 30px auto; background-repeat: no-repeat; }
 @media (max-width: 600px), (max-height: 480px) { [data-theme=panda] .bar #editOpen { background-position: center 2px; background-size: 27px auto; } }
@@ -973,29 +964,22 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   width: 38px; height: 34px; margin: 0 9px 0 0; vertical-align: -8px;
   -webkit-transform: none; transform: none;
 }
-[data-theme=panda] .key .bg {
-  background-image: linear-gradient(155deg,rgba(67,112,70,.15),rgba(4,23,19,.65)),url(/bamboo.svg);
-  background-repeat: no-repeat; background-size: cover, 18% auto; background-position: center, right top;
-}
-[data-theme=panda] .slot:nth-child(5n+1) .key .bg {
-  background-image: linear-gradient(155deg,rgba(67,112,70,.15),rgba(4,23,19,.65)),url(/nest.svg);
-  background-size: cover, 23% auto;
-}
-[data-theme=panda] .slot[data-width=narrow] .key .bg,
-[data-theme=panda] .slot[data-height=short] .key .bg { background-image: linear-gradient(155deg,transparent,rgba(4,23,19,.6)); }
-[data-theme=panda] .key .bg:after { box-shadow: inset 0 0 0 1px rgba(216,240,167,.25), inset 0 -4px rgba(4,18,14,.3); }
 [data-theme=panda] #pair img { visibility: hidden; }
 [data-theme=panda] #pair:before { content: ""; display: block; height: 72px; margin-bottom: -72px; background: url(/nest.svg) center / contain no-repeat; }
-@media (min-width: 760px) {
-  [data-theme=panda] #bar .tabs, [data-theme=panda] #editTop .tabs { padding-left: 74px; background: url(/nest.svg) left center / 66px auto no-repeat; }
-}
+
 
 #sheet .theme[data-preview=zen] .art { background: url(/zen-deck.jpg) 64% center / cover no-repeat; }
 #sheet .theme[data-preview=zen] i { display:none; }
 
 /* Illustrated theme previews */
-#sheet .theme[data-preview=popart] .art { background:url(/popart.svg) right center / auto 200% no-repeat,#ffda16; }
-#sheet .theme[data-preview=ag] .art { background:url(/ag.svg) right center / auto 200% no-repeat,linear-gradient(120deg,#be002a,#0e1b34); }
-#sheet .theme[data-preview=reaktor] .art { background:url(/reaktor.svg) right center / auto 200% no-repeat,linear-gradient(120deg,#911e31,#191e26); }
+#sheet .theme[data-preview=popart] .art { background-image:url(/popart.svg); background-size:auto 110%; background-repeat:no-repeat; background-position:right center; }
+#sheet .theme[data-preview=ag] .art { background-image:url(/ag.svg); background-size:auto 110%; background-repeat:no-repeat; background-position:right center; }
+#sheet .theme[data-preview=reaktor] .art { background-image:url(/reaktor.svg); background-size:auto 110%; background-repeat:no-repeat; background-position:right center; }
 #sheet .theme[data-preview=popart] i, #sheet .theme[data-preview=ag] i, #sheet .theme[data-preview=reaktor] i { display:none; }
 @media(max-width:540px) { #sheet .theme[data-preview] { width:48%; } }
+.console-pages { display:none; }
+#sheet .theme[data-preview=konsol] .art {
+  background:linear-gradient(90deg,#292b2f 47%,#151618 47%,#151618 53%,#1e2023 53%);
+}
+#sheet .theme[data-preview=konsol] i:first-child { left:6%; width:35%; top:10px; bottom:10px; background:#99e3be !important; }
+#sheet .theme[data-preview=konsol] i+i { top:10px; bottom:10px; right:7%; width:34%; background:linear-gradient(transparent 40%,#8c9196 40%,#8c9196 53%,transparent 53%),repeating-linear-gradient(90deg,transparent 0,transparent 20%,#99e3be 20%,#99e3be 26%,transparent 26%,transparent 50%) !important; }

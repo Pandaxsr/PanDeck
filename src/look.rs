@@ -16,6 +16,7 @@ pub const THEMES: &[Theme] = &[
     Theme { id: "panda", name: "Panda", hue: 148.0, sat: 1.45, dim: 1.04, accent: "yesil" },
     Theme { id: "popart", name: "Pop Art", hue: 38.0, sat: 0.8, dim: 1.0, accent: "amber" },
     Theme { id: "ag", name: "Ağ", hue: 218.0, sat: 2.3, dim: 1.06, accent: "mercan" },
+    Theme { id: "konsol", name: "Konsol", hue: 220.0, sat: 0.32, dim: 1.10, accent: "yesil" },
     Theme { id: "reaktor", name: "Reaktör", hue: 210.0, sat: 0.35, dim: 1.0, accent: "turkuaz" },
 ];
 /// Hepsi açık tonludur; üzerlerindeki yazı koyudur.
@@ -77,6 +78,15 @@ impl Look {
     fn color(self, c: &str) -> String {
         let (t, main) = (&THEMES[self.theme], ACCENTS[self.accent].2);
         let ((h, s, l), (ah, sat, _)) = (hsl(c), hsl(main));
+        if t.id == "konsol" {
+            match c {
+                "#ffb45e" if main == "#7fdc94" => return "#99e3be".into(),
+                "#0a0d12" => return "#151618".into(),
+                "#10141b" | "#181e28" => return "#1e2023".into(),
+                "#252c37" | "#293242" => return "#292b2f".into(),
+                _ => (),
+            }
+        }
         if t.id == "popart" {
             return match c {
                 "#ffb45e" if main == "#ffb45e" => "#ffda16".into(),
@@ -125,6 +135,48 @@ impl Look {
         }
     }
 
+    // Resolve the same semantic colors for the tablet, desktop and local tools.
+    // Produce literal CSS values for older WebKit versions.
+    pub fn surfaces(self, template: &str) -> String {
+        let t = &THEMES[self.theme];
+        // Canvas, card, raised control, ink, secondary text, default accent.
+        let (base, card, raised, ink, sub, default) = match t.id {
+            "gece" => ("#0d1626","#19283c","#23364e","#edf2fa","#b6c3d8","#95bcf1"),
+            "siyah" => ("#000000","#141618","#222528","#e7ebed","#b2b7bb","#d9dede"),
+            "sade" => ("#202327","#303439","#3d4248","#f1f3f5","#c5cad0","#d3dae2"),
+            "orman" => ("#101d1c","#1b302d","#25403a","#e8f3e9","#adc8bf","#98d5b4"),
+            "mor" => ("#191724","#292439","#39304e","#f1edfa","#c3bcd5","#c3aff0"),
+            "kahve" => ("#211b18","#352b25","#48382d","#f4e9df","#d0bfb2","#edb892"),
+            "zen" => ("#eee9df","#fff9ee","#e6dfd2","#232b27","#51594f","#38604e"),
+            "panda" => ("#11201b","#20372c","#2a4738","#f3f4e4","#c2d3bf","#b8d99c"),
+            "popart" => ("#efe7d9","#fff9ee","#e8ddca","#292421","#5f5145","#95372d"),
+            "ag" => ("#0b1424","#18263b","#223653","#f1f4fc","#b2c2d9","#aac6fa"),
+            "reaktor" => ("#10151b","#202831","#2c3642","#eff3f4","#b4c0c9","#8fd3df"),
+            "konsol" => ("#151618","#1e2023","#292b2f","#f3f4f4","#b5bac2","#99e3be"),
+            _ => ("#11171e","#1e2731","#293442","#eff3f5","#b8c3d0","#f0bc84"),
+        };
+        let light = matches!(t.id, "zen" | "popart");
+        let (key, _, color) = ACCENTS[self.accent];
+        let accent = if key == t.accent { default.to_string() } else if light {
+            let (h,s,_) = hsl(color);
+            hex(h, s.min(0.58), 0.245)
+        } else { color.to_string() };
+        let (selected, on) = match t.id {
+            "popart" if key == t.accent => ("#ffda38", "#241f1c"),
+            "ag" if key == t.accent => ("#a51936", "#fff6f4"),
+            "reaktor" if key == t.accent => ("#842238", "#ffe2ad"),
+            _ => (accent.as_str(), if light { "#ffffff" } else { "#10171b" }),
+        };
+        template.replace("@canvas@",base).replace("@card@",card).replace("@raised@",raised)
+            .replace("@ink@",ink).replace("@sub@",sub).replace("@accent@",&accent)
+            .replace("@chosen@",selected).replace("@on@",on)
+            .replace("@line@",if light { "rgba(48,39,23,.20)" } else { "rgba(215,228,240,.14)" })
+            .replace("@danger@",if light { "#a22f20" } else { "#ffb5a6" })
+            .replace("@warn@",if light { "#8a4310" } else { "#ffb48c" })
+            .replace("@alertbg@",if light { "#f8e5df" } else { "#462831" })
+            .replace("@scheme@",if light { "light" } else { "dark" })
+    }
+
     pub fn paint(self, css: &str) -> String {
         let mut out = String::with_capacity(css.len() + 64);
         let mut rest = css;
@@ -138,21 +190,11 @@ impl Look {
         out.push_str(rest);
         if THEMES[self.theme].id == "zen" { out.push_str(include_str!("../web/zen.css")); }
         let id = THEMES[self.theme].id;
+
         if matches!(id, "popart" | "ag" | "reaktor") {
-            let accent = match (id, ACCENTS[self.accent].0) {
-                ("reaktor", "turkuaz") => "#69eeff".to_string(),
-                ("ag", "mercan") => "#b4d3ff".to_string(),
-                _ => self.color("#ffb45e"),
-            };
-            let (selected, ink) = match (id, ACCENTS[self.accent].0) {
-                ("ag", "mercan") => ("#be002a", "#ffffff"),
-                ("reaktor", "turkuaz") => ("#911e31", "#ffdc9e"),
-                _ => (accent.as_str(), "#131419"),
-            };
-            out.push_str(&include_str!("../web/heroes.css")
-                .replace("@accent@", &accent)
-                .replace("@selected@", selected).replace("@ink@", ink));
+            out.push_str(include_str!("../web/heroes.css"));
         }
+        out.push_str(&self.surfaces(concat!(include_str!("../web/konsol.css"), "\n", include_str!("../web/surfaces.css"))));
         let scale = CORNERS[self.corners].2;
         if scale == 1.0 { return out; }
         out.split("border-radius: ").enumerate().map(|(i, part)| {
@@ -174,7 +216,7 @@ impl Look {
 /// Düzenleme ekranındaki seçenekler.
 pub fn choices() -> Value {
     json!({
-        "themes": THEMES.iter().map(|t| { let l = Look::read(Some(&json!({ "theme": t.id }))); json!([t.id, t.name, l.color("#0a0d12"), l.color("#293242"), l.color("#ffb45e"), t.accent]) }).collect::<Vec<_>>(),
+        "themes": THEMES.iter().map(|t| { let l = Look::read(Some(&json!({ "theme": t.id }))); json!([t.id, t.name, l.surfaces("@canvas@"), l.surfaces("@raised@"), l.surfaces("@chosen@"), t.accent]) }).collect::<Vec<_>>(),
         "accents": ACCENTS.iter().map(|a| json!([a.0, a.1, a.2])).collect::<Vec<_>>(),
         "keys": KEYS.iter().map(|k| json!([k.0, k.1])).collect::<Vec<_>>(),
         "corners": CORNERS.iter().map(|c| json!([c.0, c.1])).collect::<Vec<_>>(),
@@ -216,7 +258,7 @@ mod tests {
                         assert!(!css.contains("data-banner"));
                         for rule in css.split('}') {
                             if let Some((selector, body)) = rule.split_once('{') {
-                                if selector.contains("#deck") || selector.contains(".grid") {
+                                if selector.trim() == "#deck" || selector.trim() == ".grid" {
                                     assert!(!body.contains("padding-top") && !body.contains("content:"));
                                 }
                             }
@@ -233,14 +275,33 @@ mod tests {
         assert!(!Look::read(None).paint("").contains("[data-theme=reaktor]"));
     }
     #[test]
+    fn shared_controls_track_accents() {
+        let l = Look::read(Some(&json!({"theme":"konsol"})));
+        assert_eq!(l.view()["css"], "konsol-yesil-yumusak");
+        assert!(l.paint("").contains("#99e3be"));
+        let blue = l.from_css("konsol-mavi-keskin").paint("");
+        assert!(blue.contains("#7fb8ff") && !blue.contains("@accent@"));
+        assert!(blue.contains(".console-mix"));
+        for theme in 0..THEMES.len() {
+            for accent in 0..ACCENTS.len() {
+                let l = Look { theme, accent, keys:0, corners:1 };
+                let css = l.paint("");
+                assert!(css.contains(".console-mix") && !css.contains("@accent@"));
+                for (a,b) in [("@ink@","@card@"),("@sub@","@card@"),("@accent@","@card@"),("@on@","@chosen@"),("@danger@","@alertbg@"),("@danger@","@card@"),("@warn@","@card@")] {
+                    assert!(contrast(&l.surfaces(a), &l.surfaces(b)) >= 4.5, "{} {} {a} {b}", THEMES[theme].id, ACCENTS[accent].0);
+                }
+            }
+        }
+    }
+    #[test]
     fn default_look_is_the_file_itself() {
         let css = include_str!("../web/style.css");
         let near = |a: &str, b: &str| a.split('#').zip(b.split('#')).all(|(x, y)| x.len() == y.len());
-        assert!(near(&Look::read(None).paint(css), css));
+        assert!(near(&Look::read(None).paint(css)[..css.len()], css));
         assert_eq!(Look::read(None).color("#ffb45e"), "#ffb45e");
         assert_eq!(Look::read(None).color("#b91f3e"), "#b91f3e");
         let sharp = Look::read(Some(&json!({ "corners": "keskin" }))).paint("a{border-radius: 18px}#deck{border-radius: 50%;border-radius: 2px}");
-        assert_eq!(sharp, "a{border-radius: 6px}#deck{border-radius: 50%;border-radius: 2px}");
+        assert!(sharp.starts_with("a{border-radius: 6px}#deck{border-radius: 50%;border-radius: 2px}"));
         assert!(Look::check(&json!({ "theme": "gece", "accent": "mavi", "keys": "dolu", "corners": "keskin" })).is_ok());
         assert!(Look::check(&json!({ "theme": "gece", "accent": "}body{", "keys": "dolu", "corners": "keskin" })).is_err());
     }

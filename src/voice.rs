@@ -111,9 +111,12 @@ impl Seen {
     }
 }
 
+fn stand_in(number: &str) -> Option<HWND> { number.parse::<isize>().ok().filter(|n| *n > 0).map(|n| HWND(n as *mut _)) }
+
 fn windows() -> Vec<HWND> {
     // Yalnızca denemeler için: Micup yerine örnek bir pencere.
-    if let Some(w) = std::env::var("DECK_MICUP_WINDOW").ok().and_then(|v| v.parse::<isize>().ok()) { return vec![HWND(w as *mut _)]; }
+    // Numara bozuksa gerçek Micup'a dönülmez, hiçbir pencereye bakılmaz.
+    if let Some(v) = std::env::var_os("DECK_MICUP_WINDOW") { return stand_in(&v.to_string_lossy()).into_iter().collect(); }
     front::windows_of(EXE) // tepsiye gizlenen pencerenin içi güncellenmez, eski bilgi gösterilmez
 }
 
@@ -304,6 +307,11 @@ mod tests {
             Item { button: false, text: false, name: "x".into(), class: "VoiceConnectionStatus.module__channelSourceLink".into() }, t(server), t("/"), t("Genel"),
             b("AvatarStack.module__avatarButton", "Ada"), b("UserArea.module__userInfo", "Ben çevrimiçi"), t("Ben"),
             b("VoiceConnectionStatus.module__controlButton", "Bağlantıyı kes"), b("UserArea.module__controlButton UserArea.module__active", "Mikrofonun sesini aç"), b("UserArea.module__controlButton", "Kendini sağırlaştır")]
+    }
+    #[test]
+    fn broken_sample_is_no_window() {
+        for bad in ["", "0", "-5", "undefined", "12a"] { assert!(stand_in(bad).is_none(), "{bad}"); }
+        assert!(stand_in("132").is_some());
     }
     #[test]
     fn reads_channels() {

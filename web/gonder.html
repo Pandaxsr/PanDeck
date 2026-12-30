@@ -39,9 +39,10 @@ li { display: flex; gap: 12px; align-items: center; padding: 14px 18px; margin-b
 .who small { color: #a4a9b6; font-size: 15px; }
 .seen { color: #8fe3a4; }
 [hidden] { display: none !important; }
+/*PANDECK_UI*/
 </style>
 </head>
-<body>
+<body class="gonder">
 <main>
   <h1>Telefona gönder</h1>
   <p id="none" hidden>Henüz eşleşmiş bir cihaz yok. <a href="/yerel">Önce telefonunu veya tabletini ekle.</a></p>
@@ -129,9 +130,9 @@ $('pick').onclick = () => $('file').click();
 $('file').onchange = () => { add([...$('file').files]); $('file').value = ''; };
 $('stop').onclick = () => { queue = []; if (now) now.stop = true; };
 document.addEventListener('paste', (e) => { const f = [...e.clipboardData.files]; if (f.length && !$('form').hidden) { e.preventDefault(); add(f); } });
-document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.className = 'over'; });
-document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.className = ''; });
-document.addEventListener('drop', (e) => { e.preventDefault(); document.body.className = ''; if (!$('form').hidden) add([...e.dataTransfer.files]); });
+document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('over'); });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+document.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('over'); if (!$('form').hidden) add([...e.dataTransfer.files]); });
 load().catch((e) => note(e.message, true));
 setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 2500);
 </script>

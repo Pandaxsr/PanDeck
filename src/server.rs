@@ -44,9 +44,9 @@ const FILES: &[(&str, &str, &[u8])] = &[
 const DESK_PAGE: &[u8] = include_bytes!("../web/masaustu.html");
 /// Masaüstündeki sayfanın ulaşabildikleri; tuşlara ve ayarlara ulaşamaz.
 const DESK_API: &[&str] = &["/api/masa", "/api/pano", "/api/pc", "/api/mixer", "/api/song", "/api/todo", "/api/not", "/api/obs", "/api/weather", "/api/city", "/api/gun", "/api/dosya", "/api/baslat", "/api/simge"];
-const LOCAL_PAGE: &[u8] = include_bytes!("../web/local.html");
-const SEND_PAGE: &[u8] = include_bytes!("../web/gonder.html");
-const MANAGE_PAGE: &[u8] = include_bytes!("../web/yonet.html");
+const LOCAL_PAGE: &str = include_str!("../web/local.html");
+const SEND_PAGE: &str = include_str!("../web/gonder.html");
+const MANAGE_PAGE: &str = include_str!("../web/yonet.html");
 const JSON: &str = "application/json; charset=utf-8";
 /// Bir hata olsa bile panele yazı içinden veya dışarıdan betik giremez.
 const STRICT: &str = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
@@ -269,10 +269,10 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             return Reply { file: Some(http::Download { file, size, name }), ..raw(kind, vec![]) };
         }
         if at_home(state, req) {
-            if url == "/yerel" { return Reply { policy: LOCAL, ..raw(FILES[0].1, LOCAL_PAGE.to_vec()) }; }
+            if url == "/yerel" { return Reply { policy: LOCAL, ..raw(FILES[0].1, LOCAL_PAGE.replace("/*PANDECK_UI*/", &state.deck().look.surfaces(include_str!("../web/tools.css"))).into_bytes()) }; }
             if url == "/masaustu" { return raw(FILES[0].1, DESK_PAGE.to_vec()); }
-            if url == "/gonder" { return Reply { policy: LOCAL, ..raw(FILES[0].1, SEND_PAGE.to_vec()) }; }
-            if url == "/yonet" { return Reply { policy: LOCAL, ..raw(FILES[0].1, MANAGE_PAGE.to_vec()) }; }
+            if url == "/gonder" { return Reply { policy: LOCAL, ..raw(FILES[0].1, SEND_PAGE.replace("/*PANDECK_UI*/", &state.deck().look.surfaces(include_str!("../web/tools.css"))).into_bytes()) }; }
+            if url == "/yonet" { return Reply { policy: LOCAL, ..raw(FILES[0].1, MANAGE_PAGE.replace("/*PANDECK_UI*/", &state.deck().look.surfaces(include_str!("../web/tools.css"))).into_bytes()) }; }
         }
         // Kod ekranını yalnızca o sayfanın kendisi açık tutabilir.
         if url == "/api/yerel" && from_own_page(state, req) {

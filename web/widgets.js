@@ -208,16 +208,43 @@
   };
 
   MAKE.ses = function (box, b) {
-    var rows = {}, order = null, height = 0, inner = 0, tight = false;
+    var rows = {}, order = null, height = 0, inner = 0, tight = false, vertical = false, columns = 1;
     function brief() { if (rows.genel) put(rows.genel.line.querySelector('.name'), tight > 1 ? '' : tight ? 'Ses' : 'Genel ses'); } // dar kutuda uzun ad kesilmesin
     function lay() {
       var n = box.children.length, i, h = Math.floor(Math.min(92, inner / Math.max(1, Math.min(n, Math.floor(inner / 62)))));
-      for (i = 0; i < n; i++) { box.children[i].style.height = h + 'px'; box.children[i].hidden = (i + 1) * h > inner + 1; }
-      box.style.paddingTop = Math.round((height - Math.min(n, Math.floor(inner / h) || 1) * h) / 2) + 'px';
+      if (vertical) {
+        box.style.paddingTop = '0';
+        for (i = 0; i < n; i++) {
+          var line = box.children[i], track = line.querySelector('.track'), fill = line.querySelector('.fill');
+          line.hidden = false;
+          line.style.height = '100%';
+          line.style.width = (100 / Math.min(n, columns)) + '%';
+          track.setAttribute('aria-orientation', 'vertical');
+          fill.style.height = fill.getAttribute('data-level') + '%';
+        }
+        return;
+      }
+      h = Math.max(56, h);
+      for (i = 0; i < n; i++) {
+        box.children[i].style.height = h + 'px';
+        box.children[i].hidden = false;
+      }
+      box.style.paddingTop = Math.max(0, Math.round((height - n * h) / 2)) + 'px';
     }
     return {
       needs: 'mixer',
-      fit: function (w, h) { height = h; inner = h - 12; tight = w < 160 ? 2 : w < 200 ? 1 : 0; brief(); box.className = 'widget w-ses' + (w < 300 ? ' slim' : ''); lay(); },
+      fit: function (w, h) {
+        var was = vertical;
+        vertical = w >= 245 && h >= 235;
+        columns = Math.max(1, Math.min(5, Math.floor(w / 95)));
+        if (was && !vertical) Array.prototype.forEach.call(box.children, function (line) {
+          line.style.width = '';
+          line.querySelector('.track').setAttribute('aria-orientation','horizontal');
+          line.querySelector('.fill').style.height = '';
+        });
+        height = h; inner = h - 12; tight = w < 160 ? 2 : w < 200 ? 1 : 0;
+        brief(); box.className = 'widget w-ses' + (vertical ? (h < 375 ? ' console-mix low' : ' console-mix') : w < 300 ? ' slim' : ''); lay();
+      },
       update: function (d) {
         var all = [{ id: 'genel', name: 'Genel ses', volume: d.master.volume, muted: d.master.muted }].concat(b.option === 'hepsi' ? d.apps : []);
         var ids = all.map(function (a) { return a.id; }).join();

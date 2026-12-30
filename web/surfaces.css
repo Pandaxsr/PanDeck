@@ -1,0 +1,85 @@
+/* Shared palette for the panel, editor and desktop widgets. */
+html { color-scheme:@scheme@; accent-color:@accent@; }
+body:not(#masa),#sheet,#pc,#jog,#mixer,#gelen,#sheet .top {
+  background-color:@canvas@; color:@ink@;
+}
+#mixer { background-image:none !important; }
+.key,.widget:not(.w-bosluk),.stat .card,#sheet .field,#pcSide .box,.mix,
+#gelen .came,#confirm .in,#ask .in,#jogHub {
+  background-color:@card@; color:@ink@;
+  box-shadow:inset 0 0 0 1px @line@,0 2px 4px rgba(0,0,0,.07);
+}
+.key .bg { background-color:@raised@; }
+.key .label,.key .art { text-shadow:none; }
+.key.warm { color:#fff; }
+[data-keys=dolu] .key { color:#fff; }
+[data-theme=panda] .slot:nth-child(5n+1) .key .bg:after {
+  background:url(/nest.svg) no-repeat right bottom / auto 48%; opacity:.26;
+}
+[data-theme=panda] .slot:nth-child(5n+3) .key .bg:after {
+  background:url(/bamboo.svg) no-repeat left top / auto 80%; opacity:.22;
+}
+.bar .tool,.tabs button:not(.on),.widget .soft,.w-hava .week,.w-sistem .temp,
+.w-olcum .stat .at,.w-olcum .stat .sub,.w-liste .items .done,.w-sesli .count,
+#sheet .hint,#pcSide .hint,#gelen .soft,#jogInfo,.mix .name { color:@sub@; }
+.widget .head,.w-muzik .title,.w-sesli .name,.w-sesli .vtop b,
+.w-sistem .row .name,.w-liste .items button,.w-pano .items button,
+.w-not textarea,#sheet .cap,#pcSide h3,.mix .value { color:@ink@; }
+.widget .big,.mix .value,#jogInfo { font-variant-numeric:tabular-nums; }
+.widget.w-ses:not(.console-mix) { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.w-ses:not(.console-mix) .mix + .mix { border-top:1px solid @line@; }
+.w-not textarea { line-height:1.45; }
+.w-muzik .cover,.w-muzik .keys button,.w-sayac .keys button,.w-fare .pad,
+.w-fare input,.w-gonder textarea,.w-gonder .pick,.mix:not(.muted) .mute,
+#sheet .chip:not(.on),#sheet .ico:not(.on),#sheet .theme:not(.on),#sheet .app,
+#sheet input:not([type=range]),#sheet select,#sheet textarea,
+#jogModes button,#jogActs button,#masa .file,#masa .tile,#masa .w-sehir button {
+  background-color:@raised@; color:@ink@; border-color:@line@;
+}
+.widget textarea::placeholder,#sheet input::placeholder,.widget input::placeholder { color:@sub@; opacity:1; }
+.w-liste .items button + button,.w-pano .items button + button,.w-sesli .part { border-color:@line@; }
+.w-liste .items i { border-color:@sub@; }
+.w-hava svg,.w-olcum .stat svg,.w-sesli .here .soft,.w-liste .head button,
+#sheet .app .state,#sheet .guide .no,#jogHub svg,.mix:not(.muted) .art { color:@accent@; }
+.w-sistem .track,.w-sayac .track,.mix .track:before { background:@line@; }
+.w-sayac .track i,.w-takvim .today:after,.w-muzik .keys .toggle,.w-sayac .keys .main,
+.w-liste .items .done i,.w-sesli .tag,#gelen .go.main,#jogModes button.on,#jogActs button.down,
+#sheet .chip.on,#sheet .ico.on,#sheet .swatch.on:not([style]),#masa .toast {
+  background:@chosen@; color:@on@; border-color:@chosen@;
+}
+.w-takvim .today { color:@accent@; }
+.w-takvim .today:after { background:@accent@; }
+.widget.w-bosluk { background:none; box-shadow:none; }
+.w-obs .now .rec,.w-obs .now .live,.w-obs .bad,.w-sesli .marks .muted,
+.w-sesli .marks .deaf,.w-sistem .temp.hot,#jogInfo.bad { color:@danger@; }
+.w-sistem .temp.warm,.stat.warm .big,.w-sayac.over .big { color:@warn@; }
+.stat.hot .big { color:@danger@; }
+.mix.muted .mute,#sheet .del:not(.sure),.widget .act .off { color:@danger@; background:@alertbg@; }
+#jogFace .seat { fill:@card@; stroke:@sub@; }
+#jogFace .dot { fill:@accent@; }
+#jogFace .mark { stroke:@accent@; }
+#sheet .screen .win.on { border-color:@accent@; }
+#sheet .theme { transition:box-shadow .15s; }
+#sheet .theme.on { outline:1px solid @accent@; outline-offset:-2px; }
+#masa #tools {
+  background-color:@card@; color:@ink@; max-width:100%; max-height:100%;
+  overflow:auto; box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 0 0 1px @line@;
+}
+#masa #tools span { color:@sub@; }
+html.desk #masa #tools button,#masa .w-gun form button { background:@raised@; color:@ink@; }
+html.desk #masa #tools button.on,html.desk #masa #tools #done,
+html.desk #masa.editing .off,html.desk #masa .toast { background:@chosen@; color:@on@; }
+html.desk #masa.editing .shade { box-shadow:0 0 0 2px @accent@; }
+html.desk #masa.editing .grip { border-color:@accent@; }
+#masa .w-gun .line b,#masa .w-dosya .file small { color:@sub@; opacity:1; }
+#masa .w-baslat .tile:hover,#masa .w-dosya .file:hover { background:@raised@; color:@accent@; }
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible {
+  outline:2px solid @accent@ !important; outline-offset:-3px;
+}
+@media (hover:hover) {
+  .key:hover .bg { box-shadow:inset 0 0 0 2px @accent@; }
+  #sheet .theme:hover,.widget button:enabled:hover { outline:1px solid @accent@; outline-offset:-2px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .key,.key .bg,.widget button,#sheet .theme { transition:none; }
+}
