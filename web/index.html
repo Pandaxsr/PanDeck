@@ -25,6 +25,7 @@
 <div id="mixer" hidden><div class="in"><div class="top"><button type="button" id="mixClose">Kapat</button><h2>Ses</h2></div><div id="song" hidden></div><div id="mixList"></div></div></div>
 <div id="pc" hidden><div class="in"><div class="top"><button type="button" id="pcClose">Kapat</button><h2>Bilgisayar</h2></div><div id="pcTiles"></div><div id="pcSide"></div></div></div>
 <div id="jog" hidden><div class="in"><div class="top"><button type="button" id="jogClose">Kapat</button><h2>Kurgu tekerleği</h2></div><div id="jogModes"></div><div id="jogDial"><div id="jogFace"></div><button type="button" id="jogHub" aria-label="Oynat veya durdur"></button></div><div id="jogInfo" role="status"></div><div id="jogActs"></div></div></div>
+<div id="gelen" hidden><div class="in"><div class="top"><button type="button" id="gelenClose">Kapat</button><h2>Bilgisayardan gelenler</h2></div><div id="gelenList"></div></div></div>
 <form id="sheet" hidden autocomplete="off"></form>
 <form id="pair" hidden autocomplete="off">
   <img src="/icon.png" alt="" width="72" height="72">
@@ -35,6 +36,7 @@
 </form>
 <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden><div class="in"><h2 id="confirmTitle"></h2><p id="confirmText"></p><button type="button" id="confirmYes"></button><button type="button" id="confirmNo">Vazgeç</button></div></div>
 <div id="alarm" role="alert" hidden><div class="in"><button type="button" id="alarmOk">Tamam</button><button type="button" id="alarmLook">Bak</button><div><b>Bilgisayar çok ısındı</b><span id="alarmText"></span></div></div></div>
+<div id="haber" role="status" hidden><div class="in"><button type="button" id="haberOk">Sonra</button><button type="button" id="haberOpen">Aç</button><div><b>Bilgisayardan geldi</b><span id="haberText"></span></div></div></div>
 <div id="note" role="status"></div>
 <script src="/app.js"></script>
 <script src="/edit.js"></script>
@@ -44,5 +46,6 @@
 <script src="/pc.js"></script>
 <script src="/jog.js"></script>
 <script src="/bekleme.js"></script>
+<script src="/gelen.js"></script>
 </body>
 </html>

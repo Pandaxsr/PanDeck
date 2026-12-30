@@ -15,6 +15,7 @@ mod mixer;
 mod mouse;
 mod note;
 mod obs;
+mod outbox;
 mod output;
 mod pages;
 mod pair;
@@ -100,7 +101,9 @@ fn start() -> Result<(), String> {
     log(&format!("Port {port} dinleniyor."));
     receive::init();
     if (first || replaced) && std::env::var_os("DECK_QUIET").is_none() { let _ = tray::show_page(port); }
-    tray::run(state, dir)
+    let end = tray::run(state, dir);
+    outbox::clear();
+    end
 }
 
 fn main() {

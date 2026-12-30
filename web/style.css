@@ -380,13 +380,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
 .w-sesli.tight .act button { font-size: 15px; }
 .w-sesli.tight .act button svg { margin-right: 5px; }
 .w-sesli.wide .act button { font-size: 19px; }
-.w-gonder .head { font-size: 17px; }
+.w-gonder .head { height: 40px; font-size: 17px; line-height: 40px; }
 .w-gonder textarea { display: block; width: 100%; margin: 10px 0 0; padding: 10px 12px; border: 1px solid rgba(128,137,156,.5); border-radius: 12px; outline: none; resize: none; background: rgba(128,137,156,.1); color: inherit; font: inherit; font-size: 18px; line-height: 1.4; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
 .pad { border: 1px solid rgba(128,137,156,.4); border-radius: 14px; overflow: hidden; background: rgba(128,137,156,.1); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .w-fare .pad.on { border-color: rgba(128,137,156,.8); background: rgba(128,137,156,.16); }
 .w-fare .pad .soft { font-size: 16px; line-height: 26px; text-align: center; }
 .w-fare .head { height: 40px; margin-bottom: 6px; font-size: 17px; line-height: 40px; }
-.widget.w-fare .head .clean { float: right; margin: 0; height: 40px; min-height: 0; padding: 0 14px; border: 1px solid rgba(128,137,156,.34); border-radius: 12px; background: rgba(128,137,156,.13); box-shadow: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 38px; }
+.widget.w-fare .head .clean, .widget.w-gonder .head .clean { float: right; margin: 0; height: 40px; min-height: 0; padding: 0 14px; border: 1px solid rgba(128,137,156,.34); border-radius: 12px; background: rgba(128,137,156,.13); box-shadow: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 38px; }
 .w-fare .acts { margin: 8px -4px 0; overflow: hidden; }
 .w-fare .act button { touch-action: none; }
 .w-fare .act button svg { margin: 0; }
@@ -513,13 +513,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
 #pair button { width: 100%; height: 54px; margin-top: 20px; font-size: 18px; }
 
 /* Tam ekran bölümler */
-#sheet, #mixer, #pc, #jog, #confirm {
+#sheet, #mixer, #pc, #jog, #gelen, #confirm {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5;
   overflow-y: auto; -webkit-overflow-scrolling: touch;
   background: #0a0d12 no-repeat; padding: 0 20px 20px;
   padding: 0 calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
-#pc, #jog { z-index: 6; }
+#pc, #jog, #gelen { z-index: 6; }
 .in { max-width: 720px; margin: 0 auto; }
 .top { padding: 16px 0; padding-top: calc(16px + env(safe-area-inset-top)); }
 .top h2 {
@@ -741,6 +741,26 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
 #confirm h2 { margin: 0; font-size: 22px; line-height: 1.3; }
 #confirm p { margin: 10px 0 22px; font-size: 16px; }
 #confirm button { display: block; width: 100%; min-height: 50px; margin-top: 10px; font-size: 17px; }
+/* Bilgisayardan gelenler */
+#gelen .came { margin-bottom: 12px; padding: 16px; border: 1px solid rgba(128,137,156,.3); border-radius: 16px; background: rgba(128,137,156,.1); }
+#gelen .said { margin: 0 0 12px; font-size: 18px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+#gelen img { display: block; max-width: 100%; max-height: 420px; margin: 0 0 10px; border-radius: 10px; -webkit-touch-callout: default; }
+#gelen .soft { color: #b8c3d3; font-size: 15px; line-height: 22px; }
+#gelen p.soft { margin: 0 0 12px; }
+#gelen .row { margin: 0 0 -8px; overflow: hidden; }
+#gelen .go { float: left; height: 46px; margin: 0 8px 8px 0; padding: 0 16px; border: 1px solid rgba(128,137,156,.4); border-radius: 12px; background: rgba(128,137,156,.16); box-shadow: none; color: inherit; font-size: 16px; font-weight: 600; line-height: 44px; text-decoration: none; }
+#gelen .go.main { border-color: #35b98c; }
+#gelen .row .soft { float: left; line-height: 46px; }
+.ghost { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; -webkit-user-select: text; user-select: text; }
+#haber { position: fixed; top: 0; right: 0; left: 0; z-index: 8; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); }
+#haber[hidden] { display: none; }
+#haber .in { max-width: 640px; padding: 12px 14px; overflow: hidden; border-radius: 14px; background: #e9eff9; color: #131a24; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+#haber .in div { overflow: hidden; }
+#haber b, #haber span { display: block; line-height: 22px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#haber span { font-size: 15px; }
+#haber button { float: right; height: 44px; margin-left: 8px; padding: 0 16px; border: 0; border-radius: 10px; background: #cfd8e6; box-shadow: none; color: #131a24; font-size: 15px; font-weight: 600; }
+#haber #haberOpen { background: #131a24; color: #fff; }
+
 #alarm {
   position: fixed; top: 0; left: 0; right: 0; z-index: 8; padding: 12px; pointer-events: none;
   padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));
@@ -828,7 +848,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   #bar .tabs { max-width: calc(100% - 200px); }
   .bar .tool { margin-left: 4px; }
   #editTop .tabs { max-width: calc(100% - 112px); }
-  #sheet, #mixer, #pc {
+  #sheet, #mixer, #pc, #gelen {
     padding-right: 14px; padding-left: 14px;
     padding-right: calc(14px + env(safe-area-inset-right)); padding-left: calc(14px + env(safe-area-inset-left));
   }
@@ -936,7 +956,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   background: url(/panda.svg) center / auto 86% no-repeat, url(/bamboo.svg) right top / auto 130% no-repeat, linear-gradient(145deg,#456849,#142f26);
 }
 #sheet .theme[data-preview=panda] i { display: none; }
-[data-theme=panda] body, [data-theme=panda] #sheet, [data-theme=panda] #pc,
+[data-theme=panda] body, [data-theme=panda] #sheet, [data-theme=panda] #pc, [data-theme=panda] #gelen,
 [data-theme=panda] #mixer, [data-theme=panda] #jog, [data-theme=panda] #confirm {
   background-image: url(/nest.svg), url(/bamboo.svg), radial-gradient(ellipse at 18% 0%, #264936, #0b1917 72%);
   background-position: left bottom, right top, center;

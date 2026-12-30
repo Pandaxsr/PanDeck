@@ -27,6 +27,7 @@ const MANAGE: usize = 7;
 const UPDATE: usize = 8;
 const UPDATES: usize = 9;
 const EDIT: usize = 10;
+const SEND: usize = 11;
 const DESK: usize = 20;
 const DESK_EDIT: usize = 21;
 const DESK_RAISE: usize = 22;
@@ -82,6 +83,9 @@ pub fn show_page(port: u16) -> Result<(), String> { apps::open(&format!("http://
 
 /// Paneli bilgisayarda doğrudan düzenleme ekranıyla açar.
 fn show_edit(port: u16) { let _ = apps::open(&format!("http://127.0.0.1:{port}/#duzenle")); }
+
+/// Bilgisayardan cihazlara yazı ve dosya gönderme sayfası.
+fn show_send(port: u16) { let _ = apps::open(&format!("http://127.0.0.1:{port}/gonder")); }
 
 /// Cihaz listesi ve yedekler.
 fn show_manage(port: u16) { let _ = apps::open(&format!("http://127.0.0.1:{port}/yonet")); }
@@ -141,6 +145,7 @@ unsafe fn menu(hwnd: HWND) {
     let updates = t.state.deck().updates;
     let _ = AppendMenuW(menu, MF_STRING, SHOW, w!("Adres ve kod"));
     let _ = AppendMenuW(menu, MF_STRING, EDIT, w!("Tuşları düzenle"));
+    let _ = AppendMenuW(menu, MF_STRING, SEND, w!("Telefona gönder"));
     let _ = AppendMenuW(menu, MF_STRING, MANAGE, w!("Cihazlar ve yedek"));
     if let Ok(sub) = CreatePopupMenu() {
         let on = desk::is_on();
@@ -169,6 +174,7 @@ unsafe fn menu(hwnd: HWND) {
     match chosen {
         SHOW => { let _ = show_page(t.state.port); }
         EDIT => show_edit(t.state.port),
+        SEND => show_send(t.state.port),
         MANAGE => show_manage(t.state.port),
         UPDATE => show_manage(t.state.port),
         UPDATES => { let saved = t.state.store.held().save_updates(!updates); if let Err(e) = saved { alert(&e); } }

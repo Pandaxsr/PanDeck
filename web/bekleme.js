@@ -67,7 +67,7 @@
   function free() {
     var a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !P.ready()) return false;
-    return ['mixer', 'pc', 'jog', 'sheet', 'pair', 'confirm', 'ask'].every(function (id) { var e = document.getElementById(id); return !e || e.hidden; });
+    return ['mixer', 'pc', 'jog', 'gelen', 'sheet', 'pair', 'confirm', 'ask'].every(function (id) { var e = document.getElementById(id); return !e || e.hidden; });
   }
   setInterval(function () {
     var m = Number(minutes());

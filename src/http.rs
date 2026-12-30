@@ -15,7 +15,9 @@ const TOTAL: usize = 128;
 const PER_IP: usize = 24;
 
 pub struct Request { pub method: String, pub url: String, headers: Vec<(String, String)>, pub body: Vec<u8>, pub ip: IpAddr, length: usize, keep: bool }
-pub struct Reply { pub status: u16, pub kind: &'static str, pub cache: &'static str, pub policy: &'static str, pub body: Vec<u8> }
+pub struct Reply { pub status: u16, pub kind: &'static str, pub cache: &'static str, pub policy: &'static str, pub body: Vec<u8>, pub file: Option<Download> }
+/// Belleğe alınmadan, okundukça yollanan dosya. `name` doluysa tarayıcı açmaz, bu adla indirir.
+pub struct Download { pub file: std::fs::File, pub size: u64, pub name: Option<String> }
 
 impl Request {
     pub fn header(&self, name: &str) -> &str { self.headers.iter().find(|h| h.0 == name).map_or("", |h| &h.1) }
@@ -53,10 +55,22 @@ fn parse(head: &str, ip: IpAddr) -> Option<Request> {
 }
 
 fn send(stream: &mut TcpStream, r: &Reply, keep: bool) -> bool {
-    let mut out = format!("HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: {}\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: {}\r\nConnection: {}\r\n\r\n",
-        r.status, if r.status == 200 { "OK" } else { "Hata" }, r.kind, r.body.len(), r.cache, r.policy, if keep { "keep-alive" } else { "close" }).into_bytes();
+    let name = r.file.as_ref().and_then(|f| f.name.as_ref()).map(|n| format!("Content-Disposition: attachment; filename*=UTF-8''{n}\r\n")).unwrap_or_default();
+    let mut out = format!("HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: {}\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: {}\r\n{name}Connection: {}\r\n\r\n",
+        r.status, if r.status == 200 { "OK" } else { "Hata" }, r.kind, r.file.as_ref().map_or(r.body.len() as u64, |f| f.size), r.cache, r.policy, if keep { "keep-alive" } else { "close" }).into_bytes();
     out.extend_from_slice(&r.body);
-    stream.write_all(&out).is_ok()
+    if stream.write_all(&out).is_err() { return false; }
+    let Some(f) = &r.file else { return true };
+    let _ = stream.set_write_timeout(Some(IDLE)); // telefon indirirken kısa süre uyuyabilir
+    let (mut from, mut left, mut part) = (&f.file, f.size, vec![0u8; 64 * 1024]);
+    while left > 0 {
+        let most = part.len().min(left as usize);
+        let n = match from.read(&mut part[..most]) { Ok(n) if n > 0 => n, _ => return false };
+        if stream.write_all(&part[..n]).is_err() { return false; }
+        left -= n as u64;
+    }
+    let _ = stream.set_write_timeout(Some(FIRST));
+    true
 }
 
 /// Yanıtı yolla ve kapat. Okunmamış veri varken kapatılırsa Windows yanıtı da düşürür; o yüzden kısa süre boşaltılır.

@@ -1,5 +1,5 @@
 /* Only appended to the Panda Zen stylesheet. */
-body, #sheet, #pc, #mixer, #jog, #confirm {
+body, #sheet, #pc, #mixer, #jog, #gelen, #confirm {
   background-color:#f7efe2;
   background-image:linear-gradient(115deg,rgba(255,254,245,.33),rgba(216,191,147,.08)) !important;
 }

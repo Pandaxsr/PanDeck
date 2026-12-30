@@ -5,7 +5,7 @@ use crate::http::{self, Reply, Request};
 use crate::pair::Pairing;
 use crate::note::Note;
 use crate::todo::Todo;
-use crate::{apps, clip, config, desk, front, jog, keys, layout, look, mic, mixer, mouse, obs, output, pages, pc, power, receive, setup, share, shelf, song, steps, update, voice, weather, widget};
+use crate::{apps, clip, config, desk, front, jog, keys, layout, look, mic, mixer, mouse, obs, outbox, output, pages, pc, power, receive, setup, share, shelf, song, steps, update, voice, weather, widget};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, TcpListener};
@@ -25,6 +25,7 @@ const FILES: &[(&str, &str, &[u8])] = &[
     ("/masaustu.js", "application/javascript; charset=utf-8", include_bytes!("../web/masaustu.js")),
     ("/masaustu.css", "text/css; charset=utf-8", include_bytes!("../web/masaustu.css")),
     ("/bekleme.js", "application/javascript; charset=utf-8", include_bytes!("../web/bekleme.js")),
+    ("/gelen.js", "application/javascript; charset=utf-8", include_bytes!("../web/gelen.js")),
     ("/mixer.js", "application/javascript; charset=utf-8", include_bytes!("../web/mixer.js")),
     ("/style.css", "text/css; charset=utf-8", include_bytes!("../web/style.css")),
     ("/reaktor.svg", "image/svg+xml", include_bytes!("../web/reaktor.svg")),
@@ -44,6 +45,7 @@ const DESK_PAGE: &[u8] = include_bytes!("../web/masaustu.html");
 /// Masaüstündeki sayfanın ulaşabildikleri; tuşlara ve ayarlara ulaşamaz.
 const DESK_API: &[&str] = &["/api/masa", "/api/pano", "/api/pc", "/api/mixer", "/api/song", "/api/todo", "/api/not", "/api/obs", "/api/weather", "/api/city", "/api/gun", "/api/dosya", "/api/baslat", "/api/simge"];
 const LOCAL_PAGE: &[u8] = include_bytes!("../web/local.html");
+const SEND_PAGE: &[u8] = include_bytes!("../web/gonder.html");
 const MANAGE_PAGE: &[u8] = include_bytes!("../web/yonet.html");
 const JSON: &str = "application/json; charset=utf-8";
 /// Bir hata olsa bile panele yazı içinden veya dışarıdan betik giremez.
@@ -79,7 +81,7 @@ impl State {
     }
 }
 
-fn raw(kind: &'static str, body: Vec<u8>) -> Reply { Reply { status: 200, kind, cache: "no-store", policy: STRICT, body } }
+fn raw(kind: &'static str, body: Vec<u8>) -> Reply { Reply { status: 200, kind, cache: "no-store", policy: STRICT, body, file: None } }
 fn reply(status: u16, body: Value) -> Reply { Reply { status, ..raw(JSON, body.to_string().into_bytes()) } }
 pub fn error(status: u16, message: &str) -> Reply { reply(status, json!({ "error": message })) }
 
@@ -144,11 +146,19 @@ fn from_own_page(state: &State, req: &Request) -> bool { at_home(state, req) && 
 /// Masaüstündeki widget sayfası.
 fn from_desk(state: &State, req: &Request) -> bool { at_home(state, req) && !state.desk.is_empty() && sha(req.header("x-deck-desk")) == sha(&state.desk) }
 
+fn query<'a>(req: &'a Request, key: &str) -> &'a str { req.url.split_once('?').map_or("", |q| q.1).split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')).unwrap_or("") }
+
 /// Cihaz listesi ve yedekler. Ağdaki cihazlar, eşleşmiş olsalar bile, bunlara ulaşamaz.
 fn manage(state: &State, req: &Request, what: &str) -> Reply {
     let done = |r: Result<(), String>| r.map_or_else(|e| error(400, &e), |_| reply(200, json!({ "ok": true })));
+    // Parçanın gövdesi JSON değildir.
+    if what == "parca" && req.method == "POST" {
+        let get = |k: &str| query(req, k);
+        return match get("at").parse() { Ok(at) => receive::part(get("id"), at, &req.body, "bilgisayar").map_or_else(|e| error(400, &e), |v| reply(200, v)), Err(_) => error(400, "Geçersiz istek") };
+    }
     if req.method == "GET" {
         return match what {
+            "giden" => reply(200, json!({ "devices": state.pairing.held().list(), "items": outbox::list() })),
             "cihazlar" => reply(200, json!({ "devices": state.pairing.held().list(), "undo": state.store.held().can_undo(), "app": update::OWN, "new": update::available(), "update": update::status(), "page": update::PAGE, "exe": std::env::current_exe().unwrap_or_default() })),
             "yedek" => { let s = state.store.held(); s.export().map_or_else(|e| error(500, &e), |f| raw(JSON, f.into_bytes())) }
             _ => error(404, "Bulunamadı"),
@@ -157,6 +167,13 @@ fn manage(state: &State, req: &Request, what: &str) -> Reply {
     let Some(input) = body(req).filter(|_| req.method == "POST") else { return error(400, "Geçersiz istek") };
     let id = input["id"].as_str().unwrap_or("");
     match what {
+        "giden" => {
+            let to = input["to"].as_str().unwrap_or("");
+            if let Some(t) = input["text"].as_str() { return done(outbox::text(t, to)); }
+            if let Some(n) = input["remove"].as_u64() { outbox::remove(n); return done(Ok(())); }
+            if let Some(id) = input["cancel"].as_str() { receive::cancel(id, "bilgisayar"); return done(Ok(())); }
+            receive::start(&input, "bilgisayar", Some(to)).map_or_else(|e| error(400, &e), |v| reply(200, v))
+        }
         "guncelle" => done(update::install(crate::tray::quit)),
         "klasor" => done(std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_string_lossy().to_string())).ok_or("Klasör bulunamadı".to_string()).and_then(|d| apps::open(&d))),
         "ad" => done(state.pairing.held().rename(id, input["name"].as_str().unwrap_or("")).map_err(String::from)),
@@ -184,7 +201,7 @@ fn gate(state: &State, req: &Request) -> Result<(), Reply> {
     let (host, origin) = (req.header("host"), req.header("origin"));
     if !own_host(host, &std::env::var("COMPUTERNAME").unwrap_or_default()) { return Err(error(403, "Paneli bilgisayarın IP adresiyle aç")); }
     if !origin.is_empty() && !origin.strip_prefix("http://").is_some_and(|o| o.eq_ignore_ascii_case(host)) { return Err(error(403, "Başka siteden istek kabul edilmez")); }
-    if req.length() <= 2000 || req.url == "/api/yerel/yukle" && req.length() <= 900_000 && from_own_page(state, req) { return Ok(()); }
+    if req.length() <= 2000 || req.url == "/api/yerel/yukle" && req.length() <= 900_000 && from_own_page(state, req) || (req.url == "/api/yerel/giden" && req.length() <= 65_000 || req.url.starts_with("/api/yerel/parca?") && req.length() <= receive::PART) && from_own_page(state, req) { return Ok(()); }
     if !from_desk(state, req) && !state.pairing.held().known(req.header("x-deck-token")) { return Err(error(401, "Eşleştirme gerekli")); }
     if req.url == "/api/save" && req.length() <= 400_000 || req.url == "/api/not" && req.length() <= 30_000 || req.url == "/api/gonder" && req.length() <= 65_000 || req.url.starts_with("/api/aktar/parca?") && req.length() <= receive::PART { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
 }
@@ -245,9 +262,16 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             };
         }
         if let Some((kind, body)) = url.strip_prefix("/covers/").and_then(song::cover_file) { return raw(kind, body); }
+        // Bağlantıyla indirme anahtar başlığı gönderemez; adresteki tek kullanımlık anahtar yalnızca alıcı cihaza söylenir.
+        if let Some(key) = url.strip_prefix("/gelen/").and_then(|k| k.split('/').next()) {
+            let Some((file, size, image, name)) = outbox::open(key) else { return error(404, "Dosya artık yok") };
+            let (kind, name) = match image { Some(k) if req.url.ends_with("?goster") => (k, None), _ => ("application/octet-stream", Some(name)) };
+            return Reply { file: Some(http::Download { file, size, name }), ..raw(kind, vec![]) };
+        }
         if at_home(state, req) {
             if url == "/yerel" { return Reply { policy: LOCAL, ..raw(FILES[0].1, LOCAL_PAGE.to_vec()) }; }
             if url == "/masaustu" { return raw(FILES[0].1, DESK_PAGE.to_vec()); }
+            if url == "/gonder" { return Reply { policy: LOCAL, ..raw(FILES[0].1, SEND_PAGE.to_vec()) }; }
             if url == "/yonet" { return Reply { policy: LOCAL, ..raw(FILES[0].1, MANAGE_PAGE.to_vec()) }; }
         }
         // Kod ekranını yalnızca o sayfanın kendisi açık tutabilir.
@@ -280,7 +304,13 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
     match (get, post, url.as_str()) {
         (true, _, "/api/ping") => {
             let deck = state.deck();
-            reply(200, json!({ "version": deck.version, "app": state.app_version, "front": front_page(state, &deck), "states": live(&deck, page), "alerts": pc::alerts(deck.alert) }))
+            reply(200, json!({ "version": deck.version, "app": state.app_version, "front": front_page(state, &deck), "states": live(&deck, page), "alerts": pc::alerts(deck.alert), "inbox": outbox::latest(&sha(req.header("x-deck-token"))) }))
+        }
+        (true, _, "/api/gelen") => reply(200, outbox::view(&sha(req.header("x-deck-token")))),
+        (_, true, "/api/gelen") => {
+            let Some(n) = body(req).and_then(|b| b["remove"].as_u64()) else { return error(400, "Geçersiz istek") };
+            outbox::hide(n, &sha(req.header("x-deck-token")));
+            reply(200, json!({ "ok": true }))
         }
         (true, _, "/api/deck") => {
             let deck = state.deck();
@@ -372,13 +402,12 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
             let owner = sha(req.header("x-deck-token"));
             let done = if url == "/api/aktar/parca" {
-                let get = |k: &str| req.url.split_once('?').map_or("", |q| q.1).split('&').find_map(|p| p.strip_prefix(k)?.strip_prefix('=')).unwrap_or("");
-                match get("at").parse() { Ok(at) => receive::part(get("id"), at, &req.body, &owner), Err(_) => return error(400, "Geçersiz istek") }
+                match query(req, "at").parse() { Ok(at) => receive::part(query(req, "id"), at, &req.body, &owner), Err(_) => return error(400, "Geçersiz istek") }
             } else {
                 let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
                 if input["show"] == true { receive::show().map(|_| json!({ "ok": true })) }
                 else if let Some(id) = input["cancel"].as_str() { receive::cancel(id, &owner); Ok(json!({ "ok": true })) }
-                else { receive::start(&input, &owner) }
+                else { receive::start(&input, &owner, None) }
             };
             match done { Ok(v) => reply(200, v), Err(e) => error(400, &e) }
         }

@@ -58,7 +58,7 @@
 [data-theme=ag] .key .bg:after { background-image:url(/ag.svg); opacity:.18; }
 [data-theme=ag] .key.active,[data-theme=ag] .key[data-audio=open] { border-color:#f04b5e; }
 [data-theme=ag] .key[data-icon=leave]:not(.active) .art { color:#ff8493 !important; }
-[data-theme=popart] body,[data-theme=popart] #sheet,[data-theme=popart] #pc,[data-theme=popart] #jog,[data-theme=popart] #mixer {
+[data-theme=popart] body,[data-theme=popart] #sheet,[data-theme=popart] #gelen,[data-theme=popart] #pc,[data-theme=popart] #jog,[data-theme=popart] #mixer {
   background:#f5eedc radial-gradient(rgba(128,101,71,.15) 1px,transparent 1px) 0 0 / 5px 5px !important;
 }
 [data-theme=popart] .key,[data-theme=popart] .widget,[data-theme=popart] .mix,[data-theme=popart] #sheet .field,[data-theme=popart] .stat .card {

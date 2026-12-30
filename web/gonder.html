@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PanDeck · Telefona gönder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.png">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 48px 24px; background: #0f1115; color: #f3f4f7; font: 17px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { margin: 0 0 24px; font-size: 34px; line-height: 1.15; }
+h2 { margin: 36px 0 12px; font-size: 22px; }
+p { margin: 0 0 16px; color: #b9bdc9; max-width: 62ch; }
+a { color: #ffc37a; border-radius: 4px; }
+label { display: block; margin-bottom: 6px; color: #b9bdc9; }
+select, textarea { width: 100%; border: 1px solid #555b6b; border-radius: 12px; background: #1a1d24; color: #fff; font: inherit; }
+select { height: 46px; padding: 0 12px; }
+textarea { display: block; height: 130px; margin: 16px 0 12px; padding: 12px 14px; resize: vertical; }
+button { height: 42px; padding: 0 18px; border: 0; border-radius: 12px; background: #353a46; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+button:hover { background: #424858; }
+button.main { background: #ffb45e; color: #17130c; font-weight: 600; }
+button.main:hover { background: #ffc37a; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#drop { margin-top: 20px; padding: 26px 20px; border: 2px dashed #555b6b; border-radius: 16px; text-align: center; }
+#drop p { margin: 12px auto 0; }
+body.over #drop { border-color: #ffb45e; background: #1a1d24; }
+#going { display: flex; gap: 14px; align-items: center; margin-top: 16px; padding: 14px 18px; background: #1a1d24; border-radius: 16px; }
+#going div { flex: 1; min-width: 0; }
+#going span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+progress { width: 100%; height: 8px; accent-color: #ffb45e; }
+#note { min-height: 26px; margin-top: 14px; }
+#note.err { color: #ff9aa4; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; gap: 12px; align-items: center; padding: 14px 18px; margin-bottom: 8px; background: #1a1d24; border-radius: 16px; }
+.who { flex: 1; min-width: 0; }
+.who b { display: block; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.who small { color: #a4a9b6; font-size: 15px; }
+.seen { color: #8fe3a4; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Telefona gönder</h1>
+  <p id="none" hidden>Henüz eşleşmiş bir cihaz yok. <a href="/yerel">Önce telefonunu veya tabletini ekle.</a></p>
+  <div id="form">
+    <label for="to">Kime</label>
+    <select id="to"><option value="">Bütün cihazlar</option></select>
+    <textarea id="text" maxlength="10000" placeholder="Yazı veya bağlantı yaz, yapıştır…" aria-label="Gönderilecek yazı"></textarea>
+    <button type="button" class="main" id="send" disabled>Yazıyı gönder</button>
+    <div id="drop"><button type="button" id="pick">Dosya seç</button><p>Dosyaları buraya sürükleyebilir, ekran görüntüsünü Ctrl+V ile yapıştırabilirsin.</p></div>
+    <input type="file" id="file" multiple hidden>
+    <div id="going" hidden><div><span id="line"></span><progress id="bar" max="1" value="0"></progress></div><button type="button" id="stop">Durdur</button></div>
+  </div>
+  <div id="note" role="status"></div>
+  <section id="sent" hidden>
+    <h2>Gönderilenler</h2>
+    <ul id="list"></ul>
+    <p>Bir gün sonra veya PanDeck kapanınca kendiliğinden silinir.</p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id), PART = 1048576;
+let names = {}, shown = '', queue = [], now = null;
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function note(text, bad) { $('note').textContent = text; $('note').className = bad ? 'err' : ''; }
+async function call(what, input) {
+  const raw = input instanceof Blob;
+  const r = await fetch('/api/yerel/' + what, { method: input ? 'POST' : 'GET', headers: { 'X-Deck-Local': '1' }, body: raw ? input : input ? JSON.stringify(input) : undefined })
+    .catch(() => { throw new Error('PanDeck kapalı. Saatin yanındaki simge yoksa programı yeniden aç.'); });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Gönderilemedi.');
+  return d;
+}
+const size = (n) => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace('.', ',') + ' MB';
+const ago = (s) => s < 60 ? 'az önce' : s < 3600 ? Math.floor(s / 60) + ' dk önce' : Math.floor(s / 3600) + ' saat önce';
+
+async function load() {
+  const d = await call('giden');
+  names = {};
+  d.devices.forEach((x, i) => { names[x.id] = x.name || (x.kind || 'Cihaz') + ' ' + (i + 1); });
+  $('none').hidden = d.devices.length > 0; $('form').hidden = !d.devices.length;
+  const key = JSON.stringify([d, d.devices.map((x) => x.on)]);
+  if (key === shown) return;
+  shown = key;
+  const to = $('to').value, options = [new Option('Bütün cihazlar', '')].concat(d.devices.map((x) => new Option(names[x.id] + (x.on ? ' · açık' : ''), x.id)));
+  if (document.activeElement !== $('to')) { $('to').replaceChildren(...options); $('to').value = names[to] ? to : ''; }
+  $('sent').hidden = !d.items.length;
+  $('list').replaceChildren(...d.items.map((i) => {
+    const li = el('li'), who = el('div', '', 'who'), small = el('small'), b = el('button', 'Kaldır');
+    who.append(el('b', i.name), small);
+    small.append((i.size == null ? '' : size(i.size) + ' · ') + (i.to ? names[i.to] || 'Silinmiş cihaz' : 'Bütün cihazlar') + ' · ' + ago(i.ago) + ' · ', el('span', i.seen ? 'Görüldü' : 'Bekliyor', i.seen ? 'seen' : ''));
+    b.type = 'button'; b.setAttribute('aria-label', i.name + ' kaldır');
+    b.onclick = () => call('giden', { remove: i.n }).then(load).catch((e) => note(e.message, true));
+    li.append(who, b);
+    return li;
+  }));
+}
+async function sendText() {
+  if ($('send').disabled) return;
+  $('send').disabled = true;
+  try { await call('giden', { text: $('text').value, to: $('to').value }); $('text').value = ''; note('Gönderildi. Telefonda panel açıksa hemen görünür.'); await load(); } catch (e) { note(e.message, true); }
+  $('send').disabled = !$('text').value.trim();
+}
+async function work() {
+  if (now) return;
+  const wrong = []; let sent = 0;
+  while ((now = queue.shift())) {
+    const f = now;
+    $('going').hidden = false; $('line').textContent = f.file.name; $('bar').value = 0;
+    try {
+      let d = await call('giden', { name: f.file.name.slice(-200), size: f.file.size, to: f.to });
+      f.id = d.id;
+      while (!d.done && !f.stop) { const at = d.at || 0; d = await call('parca?id=' + f.id + '&at=' + at, f.file.slice(at, at + PART)); $('bar').value = f.file.size ? (d.at || f.file.size) / f.file.size : 1; }
+      if (d.done) sent++; else await call('giden', { cancel: f.id });
+    } catch (e) { wrong.push(f.file.name + ': ' + e.message); }
+  }
+  $('going').hidden = true;
+  note([sent ? sent + ' dosya gönderildi. Telefonda panel açıksa hemen görünür.' : '', wrong[0] || ''].filter(Boolean).join(' ') || 'Gönderme durduruldu.', wrong.length > 0);
+  load().catch(() => {});
+}
+function add(files) { for (const f of files) queue.push({ file: f, to: $('to').value }); if (files.length) work(); }
+$('text').oninput = () => { $('send').disabled = !$('text').value.trim(); };
+$('text').onkeydown = (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); sendText(); } };
+$('send').onclick = sendText;
+$('pick').onclick = () => $('file').click();
+$('file').onchange = () => { add([...$('file').files]); $('file').value = ''; };
+$('stop').onclick = () => { queue = []; if (now) now.stop = true; };
+document.addEventListener('paste', (e) => { const f = [...e.clipboardData.files]; if (f.length && !$('form').hidden) { e.preventDefault(); add(f); } });
+document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.className = 'over'; });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.className = ''; });
+document.addEventListener('drop', (e) => { e.preventDefault(); document.body.className = ''; if (!$('form').hidden) add([...e.dataTransfer.files]); });
+load().catch((e) => note(e.message, true));
+setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 2500);
+</script>
+</body>
+</html>

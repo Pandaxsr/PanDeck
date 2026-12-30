@@ -38,6 +38,7 @@ Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan ba
 | **Micup kanalları** | Ses kanallarını ve içindekileri gösterir, dokununca kanala girer |
 | **Dokunmatik fare** | Tableti veya telefonu dokunmatik yüzey yapar: imleç, tıklama, kaydırma ve klavye |
 | **Bilgisayara gönder** | Telefondaki fotoğraf, video ve dosyaları bilgisayara yollar; yazıyı panoya koyar, bağlantıyı açar |
+| **Telefona gönder** | Bilgisayardaki yazı, bağlantı ve dosyayı telefona veya tablete yollar |
 | **Bekleme ekranı** | Dokunulmayınca büyük saat, hava ve çalan şarkıyı gösterir |
 | **Sıralı işler** | Tek dokunuşla art arda en çok 12 iş yapar |
 | **Uzun basma** | Bir tuşa ikinci iş koyar: dokununca biri, basılı tutunca diğeri |
@@ -110,6 +111,12 @@ Alttaki klavye simgesi yazı alanını açar: telefonda yazdığın her harf bil
 
 **Bilgisayara gönder** widget'ında **Fotoğraf** veya **Dosya**'ya dokunup seç; birden çok dosya seçebilirsin. Gelenler bilgisayarda **İndirilenler > PanDeck** klasörüne konur, **Klasörü aç** bu klasörü bilgisayarda açar. Aynı adlı dosyanın üstüne yazılmaz. Bağlantı kısa süre koparsa gönderme kaldığı yerden sürer; bu sırada panel sayfası açık kalmalı. Bir dosya en çok 8 GB olabilir. Program çalıştıran türler (`.exe`, `.bat`, `.lnk` gibi) güvenlik nedeniyle alınmaz.
 
+### Bilgisayardan telefona gönderme
+
+Saatin yanındaki simgeye sağ tıklayıp **Telefona gönder**'i seç. Açılan sayfada cihazı seç, yazını yaz ya da dosyaları sürükle; ekran görüntüsünü **Ctrl+V** ile yapıştırabilirsin. Panel telefonda açıksa üstte haber çıkar, **Aç**'a dokun. Eski gelenler **Bilgisayara gönder** widget'ındaki **Gelenler** düğmesindedir.
+
+Bir dosya en çok 2 GB olabilir. Gönderilenler bir gün sonra veya PanDeck kapanınca silinir.
+
 ### Ses ve müzik
 
 <p align="center"><img src="docs/gorsel/ses.jpg" alt="Ses ekranı: çalan şarkı ve her program için ses çubuğu" width="860"></p>
@@ -171,7 +178,7 @@ Bilgisayara ve telefona [Tailscale](https://tailscale.com/download) kur, ikisind
 - **Ağ:** Yalnızca yerel ağdan ve Tailscale'den gelen bağlantılar kabul edilir. Başka web sitelerinden gelen istekler reddedilir.
 - **Yetki:** Eşleşmiş cihaz bilgisayarına tuş gönderebilir. Kaybolan cihazı hemen **Cihazlar ve yedek**'ten sil.
 - **Pano:** Cihazlar bilgisayarın panosuna yazı koyabilir ama panoyu okuyamaz. Masaüstündeki pano geçmişi kapalı gelir, diske yazılmaz.
-- **Dosyalar:** Eşleşmiş cihaz yalnızca **İndirilenler > PanDeck** klasörüne dosya koyabilir; bilgisayardaki dosyaları okuyamaz, silemez, üstüne yazamaz. Gelen dosya kendiliğinden açılmaz.
+- **Dosyalar:** Eşleşmiş cihaz yalnızca **İndirilenler > PanDeck** klasörüne dosya koyabilir; bilgisayardaki dosyaları okuyamaz, silemez, üstüne yazamaz. Gelen dosya kendiliğinden açılmaz. Cihaz yalnızca **Telefona gönder** sayfasından ona yolladıklarını indirebilir.
 - **Güncelleme:** Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur; eski bir sürüm yeni gibi gösterilemez.
 
 **İnternete ne gider?** Yeni sürüm denetimi GitHub'a, hava durumu [Open-Meteo](https://open-meteo.com)'ya bağlanır. Open-Meteo'ya yalnızca aradığın şehir adı ve seçtiğin şehrin konumu gider; hava kutusu kullanmazsan ve şehir aramazsan bağlanılmaz. Sürüm denetimini simgenin sağ tık menüsünden kapatabilirsin.

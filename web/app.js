@@ -277,6 +277,7 @@
     if (window.DeckMixer) window.DeckMixer.close();
     if (window.DeckPc) window.DeckPc.close();
     if (window.DeckJog) window.DeckJog.close();
+    if (window.DeckInbox) window.DeckInbox.close();
     closeConfirm();
     barEl.hidden = true;
     deckEl.hidden = true;
@@ -688,6 +689,7 @@
     call('GET', '/api/ping?page=' + at, null, function (status, data) {
       pinging = false;
       warn(status === 200 ? data.alerts || [] : []);
+      if (status === 200 && window.DeckInbox) window.DeckInbox.check(data.inbox);
       if (paused) return;
       if (status === 401) return showPair();
       if (status !== 200) return setOffline(true);

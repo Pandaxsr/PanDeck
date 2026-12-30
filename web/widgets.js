@@ -575,7 +575,7 @@
   })();
 
   MAKE.gonder = function (box) {
-    var head = el('div', 'head', 'Bilgisayara gönder'), text = el('textarea'), bar = el('div', 'acts'), copy = el('button', '', 'Panoya koy'), open = el('button', '', 'Bağlantıyı aç'), busy = false;
+    var head = el('div', 'head'), came = el('button', 'clean', 'Gelenler'), text = el('textarea'), bar = el('div', 'acts'), copy = el('button', '', 'Panoya koy'), open = el('button', '', 'Bağlantıyı aç'), busy = false;
     var files = el('div', 'acts'), going = el('div', 'going'), line = el('p', 'soft'), track = el('div', 'track'), fill = el('i'), stop = el('button', '', 'Durdur'), after = el('div', 'after'), done = el('p', 'soft'), show = el('button', '', 'Klasörü aç');
     text.maxLength = 10000; text.placeholder = 'Yaz veya yapıştır…'; text.setAttribute('aria-label', 'Gönderilecek yazı'); text.spellcheck = false;
     function half(parent, e) { var s = el('span', 'act'); s.style.width = '50%'; s.appendChild(e); parent.appendChild(s); return s; }
@@ -596,6 +596,8 @@
     [stop, line, track].forEach(function (e) { going.appendChild(e); });
     [show, done].forEach(function (e) { after.appendChild(e); });
     line.setAttribute('role', 'status');
+    came.addEventListener('click', function () { if (window.DeckInbox) window.DeckInbox.open(); }, false);
+    head.appendChild(came); head.appendChild(el('span', '', 'Bilgisayara gönder'));
     [head, text, bar, files, going, after].forEach(function (e) { box.appendChild(e); });
     own(text);
     function link() { var m = text.value.match(/(^|\s)((https?:\/\/|www\.)[^\s"<>]+)/i); return m ? m[2].replace(/[.,;:!?)]+$/, '') : ''; }
@@ -625,7 +627,7 @@
     post.watch(box, progress);
     paint(); progress();
     // Kutu, klavye açıkken de düğmeler görünsün diye çok uzamaz. Alçak kutuda başlık ve sonuç satırı gizlenir.
-    return { fit: function (w, h) { var low = h < 250; box.className = 'widget w-gonder' + (low ? ' low' : ''); text.style.height = clamp(h - (low ? 136 : 246), 40, 220) + 'px'; } };
+    return { fit: function (w, h) { var low = h < 250; box.className = 'widget w-gonder' + (low ? ' low' : ''); text.style.height = clamp(h - (low ? 136 : 262), 40, 220) + 'px'; } };
   };
 
   // Parmak hareketleri tek sırada gider: yanıt beklenirken gelenler birleştirilir, yavaş ağda gecikme birikmez.
