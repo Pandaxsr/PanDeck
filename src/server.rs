@@ -5,7 +5,7 @@ use crate::http::{self, Reply, Request};
 use crate::pair::Pairing;
 use crate::note::Note;
 use crate::todo::Todo;
-use crate::{apps, clip, config, desk, front, jog, keys, look, mic, mixer, obs, output, pages, pc, power, setup, share, shelf, song, steps, update, voice, weather, widget};
+use crate::{apps, clip, config, desk, front, jog, keys, layout, look, mic, mixer, mouse, obs, output, pages, pc, power, receive, setup, share, shelf, song, steps, update, voice, weather, widget};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, TcpListener};
@@ -186,7 +186,7 @@ fn gate(state: &State, req: &Request) -> Result<(), Reply> {
     if !origin.is_empty() && !origin.strip_prefix("http://").is_some_and(|o| o.eq_ignore_ascii_case(host)) { return Err(error(403, "Başka siteden istek kabul edilmez")); }
     if req.length() <= 2000 || req.url == "/api/yerel/yukle" && req.length() <= 900_000 && from_own_page(state, req) { return Ok(()); }
     if !from_desk(state, req) && !state.pairing.held().known(req.header("x-deck-token")) { return Err(error(401, "Eşleştirme gerekli")); }
-    if req.url == "/api/save" && req.length() <= 400_000 || req.url == "/api/not" && req.length() <= 30_000 || req.url == "/api/gonder" && req.length() <= 65_000 { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
+    if req.url == "/api/save" && req.length() <= 400_000 || req.url == "/api/not" && req.length() <= 30_000 || req.url == "/api/gonder" && req.length() <= 65_000 || req.url.starts_with("/api/aktar/parca?") && req.length() <= receive::PART { Ok(()) } else { Err(error(400, "Geçersiz istek")) }
 }
 
 /// OBS tuşlarının durumu ve, cihazın açık sayfasındaysa, bilgisayar bilgileri ile ses çıkışı. Görünmeyen bilgi ölçülmez.
@@ -205,7 +205,7 @@ fn live(deck: &Deck, page: Option<usize>) -> Value {
 fn view(b: &Button) -> Value {
     json!({
         "audioToggle": matches!(b.action, Action::Mic | Action::Mute(_)) || (matches!(b.action, Action::Obs) && text(&b.source, "obs") == "mic"),
-        "id": b.id, "label": text(&b.source, "label"), "icon": b.source.get("icon"), "repeat": b.repeat(), "live": matches!(b.action, Action::Obs | Action::Info(_) | Action::Output(_) | Action::Mic | Action::Mute(_) | Action::Steps(_)), "jog": matches!(b.action, Action::Jog), "stream": matches!(b.action, Action::Obs) && text(&b.source, "obs") == "stream", "w": b.size().0, "h": b.size().1, "color": text(&b.source, "color"), "option": text(&b.source, "option"),
+        "id": b.id, "label": text(&b.source, "label"), "icon": b.source.get("icon"), "repeat": b.repeat(), "live": matches!(b.action, Action::Obs | Action::Info(_) | Action::Output(_) | Action::Mic | Action::Mute(_) | Action::Steps(_) | Action::Layout(_)), "jog": matches!(b.action, Action::Jog), "stream": matches!(b.action, Action::Obs) && text(&b.source, "obs") == "stream", "w": b.size().0, "h": b.size().1, "color": text(&b.source, "color"), "option": text(&b.source, "option"),
         "widget": if let Action::Widget(w) = &b.action { Value::from(w.as_str()) } else { Value::Null }, "page": if let Action::Page = &b.action { Value::from(text(&b.source, "page")) } else { Value::Null }, "pc": if let Action::Info(m) = &b.action { Value::from(m.as_str()) } else { Value::Null },
         "power": if let Action::Power(a) = &b.action { Value::from(a.as_str()) } else { Value::Null },
         "problem": if let Action::Broken(w) = &b.action { Value::from(w.as_str()) } else { Value::Null }, "image": b.image(), "hold": b.hold.as_deref().map(view) })
@@ -309,9 +309,10 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
                 Action::Share(p) => share::press(p),
                 Action::Power(_) if input["confirm"] != true => return error(400, "Önce onay ver"),
                 Action::Power(a) => power::run(a),
-                Action::Steps(list) => {
+                Action::Steps(_) | Action::Layout(_) => {
+                    let list = match &b.action { Action::Steps(l) => l.clone(), a => vec![config::Step { source: b.source.clone(), action: a.clone() }] };
                     let paused = { let s = state.clone(); move || s.paused.load(Ordering::Relaxed) };
-                    match steps::press(&b.id, text(&b.source, "label"), list.clone(), paused) { Ok(run) => return reply(200, json!({ "ok": true, "run": run })), Err(e) => Err(e) }
+                    match steps::press(&b.id, text(&b.source, "label"), list, paused) { Ok(run) => return reply(200, json!({ "ok": true, "run": run })), Err(e) => Err(e) }
                 }
                 Action::Wait(_) => Ok(()),
                 Action::Broken(why) => Err(why.clone()),
@@ -366,6 +367,21 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
                 else { clip::put(&sent.replace("\r\n", "\n").replace('\n', "\r\n"), None) };
             match done { Ok(()) => reply(200, json!({ "ok": true })), Err(e) => error(500, &e) }
         }
+        // Fotoğraf ve dosya alma; her aktarım onu başlatan cihaza aittir.
+        (_, true, "/api/aktar" | "/api/aktar/parca") => {
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            let owner = sha(req.header("x-deck-token"));
+            let done = if url == "/api/aktar/parca" {
+                let get = |k: &str| req.url.split_once('?').map_or("", |q| q.1).split('&').find_map(|p| p.strip_prefix(k)?.strip_prefix('=')).unwrap_or("");
+                match get("at").parse() { Ok(at) => receive::part(get("id"), at, &req.body, &owner), Err(_) => return error(400, "Geçersiz istek") }
+            } else {
+                let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+                if input["show"] == true { receive::show().map(|_| json!({ "ok": true })) }
+                else if let Some(id) = input["cancel"].as_str() { receive::cancel(id, &owner); Ok(json!({ "ok": true })) }
+                else { receive::start(&input, &owner) }
+            };
+            match done { Ok(v) => reply(200, v), Err(e) => error(400, &e) }
+        }
         (true, _, "/api/obs") => reply(200, obs::summary()),
         (true, _, "/api/sesli") => reply(200, voice::view()),
         (_, true, "/api/sesli") => {
@@ -414,6 +430,12 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
             match weather::cities(input["name"].as_str().unwrap_or("")) { Ok(v) => reply(200, json!({ "cities": v })), Err(e) => error(500, &e) }
         }
+        (_, true, "/api/fare") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            let other = || std::env::var_os("DECK_KEYS_DRY").is_some() || !req.ip.is_loopback() && !if_addrs::get_if_addrs().unwrap_or_default().iter().any(|i| i.ip() == req.ip);
+            match mouse::run(&input["e"], other) { Ok(()) => reply(200, json!({ "ok": true })), Err(e) => error(if e == "Geçersiz istek" { 400 } else { 500 }, e) }
+        }
         (true, _, "/api/jog") => reply(200, json!({ "ready": jog::ready() })),
         (_, true, "/api/jog") => {
             let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
@@ -457,6 +479,16 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
                 json!({ "name": p["name"], "auto": p["auto"], "columns": p["columns"], "buttons": buttons })
             }).collect();
             reply(200, json!({ "looks": look::choices(), "look": deck.look.view(), "version": deck.version, "pages": deck.describe(), "ready": ready, "programs": front::open_programs(), "apps": names, "sources": obs::sources(&scenes), "scenes": scenes, "keys": keys::editable(), "media": media, "outputs": output::choices(), "power": power::ACTIONS.map(|a| [a.0, a.1, a.2]), "metrics": pc::METRICS.map(|m| [m.0, m.1]) }))
+        }
+        // Ekran düzeni tuşunu hazırlarken: açık programlar ve o anki diziliş; POST düzeni kaydetmeden dener.
+        (true, _, "/api/dizilis") => { let mut v = layout::view(); v["run"] = steps::states().get("dizilis").cloned().unwrap_or(Value::Null); reply(200, v) }
+        (_, true, "/api/dizilis") => {
+            let Some(input) = body(req) else { return error(400, "Geçersiz istek") };
+            if input["state"] == true { return reply(200, json!({ "run": steps::states().get("dizilis") })); }
+            if state.paused.load(Ordering::Relaxed) { return error(500, "Panel bilgisayarda duraklatıldı"); }
+            let step = input.as_object().ok_or("Geçersiz istek".to_string()).and_then(|o| { let mut s = serde_json::Map::new(); s.insert("layout".into(), o.get("layout").cloned().unwrap_or(Value::Null)); config::Step::new(&s) });
+            let paused = { let s = state.clone(); move || s.paused.load(Ordering::Relaxed) };
+            match step.and_then(|s| steps::press("dizilis", "Düzen denemesi", vec![s], paused)) { Ok(run) => reply(200, json!({ "run": run })), Err(e) => error(400, &e) }
         }
         (true, _, "/api/setup") => reply(200, setup::list(&state.deck())),
         (_, true, "/api/setup") => {

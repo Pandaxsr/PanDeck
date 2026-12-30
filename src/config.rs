@@ -2,7 +2,7 @@
 //! Cihazdan yalnızca listedeki uygulamalar, http(s) adresleri, tek bir tuş bileşimi ve OBS işlemleri
 //! eklenebilir. Klasör, dosya ve serbest makro yalnızca dosyadan tanımlanır.
 use crate::look::Look;
-use crate::{apps, front, keys, mic, obs, output, pages, pc, power, setup, steps, widget};
+use crate::{apps, front, keys, layout, mic, obs, output, pages, pc, power, setup, steps, widget};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -31,7 +31,7 @@ const DEFAULT: &str = r##"{
 "##;
 
 #[derive(Clone)]
-pub enum Action { Keys(String), Open(String), Obs, Info(String), Power(String), Output(String), Mic, Mute(String), Share(String), Jog, Page, Widget(String), Steps(Vec<Step>), Wait(Duration), Broken(String) }
+pub enum Action { Keys(String), Open(String), Obs, Info(String), Power(String), Output(String), Mic, Mute(String), Share(String), Jog, Layout(String), Page, Widget(String), Steps(Vec<Step>), Wait(Duration), Broken(String) }
 
 /// Sıralı tuşun bir işi; tuşlarla aynı alanlarla yazılır.
 #[derive(Clone)]
@@ -82,7 +82,7 @@ pub fn text<'a>(b: &'a Obj, key: &str) -> &'a str { b.get(key).and_then(Value::a
 
 pub fn kind_of(b: &Obj) -> &'static str {
     if b.get("steps").is_some_and(Value::is_array) { return "steps"; }
-    ["keys", "open", "app", "obs", "pc", "power", "output", "mic", "mute", "share", "jog", "page", "widget", "wait"].into_iter().find(|k| !text(b, k).is_empty()).unwrap_or("")
+    ["keys", "open", "app", "obs", "pc", "power", "output", "mic", "mute", "share", "jog", "layout", "page", "widget", "wait"].into_iter().find(|k| !text(b, k).is_empty()).unwrap_or("")
 }
 
 /// Kısayolun gideceği program; boşsa öndekine gider.
@@ -128,6 +128,10 @@ fn action_of(source: &Obj) -> Action {
         },
         "jog" if text(source, "jog") == "premiere" => Action::Jog,
         "jog" => Action::Broken("Tekerlek yalnızca \"premiere\" olabilir".into()),
+        "layout" => match text(source, "layout") {
+            l if layout::parse(l).is_some() => Action::Layout(l.into()),
+            _ => Action::Broken("Ekran düzeni geçersiz".into()),
+        },
         "page" => Action::Page,
         "widget" => match text(source, "widget") {
             w if widget::check(w, text(source, "option")) => Action::Widget(w.into()),
@@ -141,7 +145,7 @@ fn action_of(source: &Obj) -> Action {
             made.map_or_else(Action::Broken, Action::Steps)
         }
         "wait" => steps::wait(text(source, "wait")).map_or(Action::Broken("Bekleme 0.1-60 saniye olmalı".into()), Action::Wait),
-        _ => Action::Broken("keys, open, app, obs, pc, power, output, mic, mute, share, jog, page, widget veya steps alanı yok".into()),
+        _ => Action::Broken("keys, open, app, obs, pc, power, output, mic, mute, share, jog, layout, page, widget veya steps alanı yok".into()),
     }
 }
 
@@ -541,10 +545,11 @@ fn work(out: &mut Obj, b: &Obj, old: Option<&Obj>, names: &[String], label: &str
         "mute" | "share" if !front::valid(&value) => return Err(format!("{label}: program seçilmemiş")),
         "keys" if !target_ok(text(b, "option")) => return Err(format!("{label}: kısayolun programı geçersiz")),
         "jog" if value != "premiere" => return Err(format!("{label}: tekerlek geçersiz")),
+        "layout" if layout::parse(&value).is_none() => return Err(format!("{label}: düzen geçersiz")),
         "page" if value.chars().count() > 20 => return Err(format!("{label}: sayfa geçersiz")),
         "widget" if !widget::check(&value, text(b, "option")) => return Err(format!("{label}: ayarı eksik veya geçersiz")),
         "wait" if steps::wait(&value).is_none() => return Err(format!("{label}: bekleme 0,1-60 saniye olmalı")),
-        "wait" | "app" | "open" | "keys" | "obs" | "pc" | "power" | "output" | "mic" | "mute" | "share" | "jog" | "page" | "widget" => {}
+        "wait" | "app" | "open" | "keys" | "obs" | "pc" | "power" | "output" | "mic" | "mute" | "share" | "jog" | "layout" | "page" | "widget" => {}
         _ => return Err(format!("{label}: ne yapacağını seç")),
     }
     out.insert(kind.into(), value.clone().into());

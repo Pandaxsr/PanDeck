@@ -8,9 +8,11 @@ mod front;
 mod http;
 mod jog;
 mod keys;
+mod layout;
 mod look;
 mod mic;
 mod mixer;
+mod mouse;
 mod note;
 mod obs;
 mod output;
@@ -18,6 +20,7 @@ mod pages;
 mod pair;
 mod pc;
 mod power;
+mod receive;
 mod server;
 mod setup;
 mod share;
@@ -95,6 +98,7 @@ fn start() -> Result<(), String> {
     let state = Arc::new(server::State::new(store, pairing));
     server::serve(http, state.clone());
     log(&format!("Port {port} dinleniyor."));
+    receive::init();
     if (first || replaced) && std::env::var_os("DECK_QUIET").is_none() { let _ = tray::show_page(port); }
     tray::run(state, dir)
 }

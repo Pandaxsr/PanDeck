@@ -63,7 +63,7 @@ Hesap Makinesi gibi bazı Microsoft Store uygulamaları `auto` ile bağlanamaz.
 
 ## Tuş alanları
 
-Her tuşta `app`, `open`, `keys`, `obs`, `mic`, `mute`, `share`, `page`, `widget` veya `steps` alanlarından yalnızca biri olmalı. Güç, ölçüm, ses çıkışı ve kurgu tekerleği tuşlarının alanları [aşağıda](#ses-güç-ve-bilgisayar).
+Her tuşta `app`, `open`, `keys`, `obs`, `mic`, `mute`, `share`, `layout`, `page`, `widget` veya `steps` alanlarından yalnızca biri olmalı. Güç, ölçüm, ses çıkışı ve kurgu tekerleği tuşlarının alanları [aşağıda](#ses-güç-ve-bilgisayar).
 
 | Alan | Anlamı | Örnek |
 |---|---|---|
@@ -79,6 +79,7 @@ Her tuşta `app`, `open`, `keys`, `obs`, `mic`, `mute`, `share`, `page`, `widget
 | `color` | `gri`, `kirmizi`, `turuncu`, `sari`, `yesil`, `turkuaz`, `mavi`, `mor`, `pembe` | `"mavi"` |
 | `mic` | Bütün mikrofonları kapatır/açar | `"hepsi"` |
 | `mute` | Bir programın sesini kapatır/açar | `"Spotify.exe"` |
+| `layout` | Pencereleri ekranlara dizer ([ayrıntı](#ekran-düzeni)) | `"brave.exe>1>0,0,50,100>Brave"` |
 | `steps` | Birkaç işi sırayla yapar ([ayrıntı](#sıralı-işler)) | `[{ "app": "OBS Studio" }, { "wait": "2" }]` |
 | `share` | Programın ekran paylaşma düğmesine basar | `"Micup.exe"` |
 | `option` (`keys` ile) | Kısayolun gideceği program; başına `arka:` yazılırsa program arkadayken de gönderilir | `"arka:Micup.exe"` |
@@ -94,9 +95,22 @@ Her tuşta `app`, `open`, `keys`, `obs`, `mic`, `mute`, `share`, `page`, `widget
 | `#` | Windows | `#d` |
 | `{ }` | Özel tuş | `{Enter}`, `{F5}`, `^{Tab}` |
 
+## Ekran düzeni
+
+`layout` alanında pencereler `|` ile ayrılır, en çok 10 tane olur. Her biri `program>ekran>sol,üst,en,boy>uygulama` biçimindedir:
+
+```json
+{ "label": "Çalışma", "icon": "layout", "layout": "brave.exe>1>0,0,50,100>Brave|Code.exe>2>0,0,100,100>Visual Studio Code" }
+```
+
+- **Ekran:** `1` asıl ekrandır, diğerleri soldan sağa sayılır. Bağlı olmayan ekran atlanır.
+- **Yer:** Ekranın yüzdesidir; `0,0,100,100` tam ekran yapar. En küçük boyu bölmeden büyük olan program taşabilir.
+- **Uygulama:** Başlat menüsündeki adıdır, program kapalıysa bununla açılır; boş bırakılabilir.
+- Aynı program iki kez yazılırsa ikinci açık penceresi kullanılır; yeni pencere açılmaz.
+
 ## Sıralı işler
 
-`steps` listesinde en çok 12 adım olur ve sırayla yapılır. Adımlarda `app`, `open`, `keys`, `obs`, `output`, `mic`, `mute`, `share` ve `wait` (0.1-60 saniye) kullanılabilir. `mic`, `mute` ve OBS'in `record`, `mic`, `stream`, `replay`, `source` işlemlerine `"to": "ac"` veya `"to": "kapat"` eklenirse o anki durum ne olursa olsun aynı sonuç alınır. Bir adım olmazsa sıra durur. Güç işlemleri onay istediği için sıraya konamaz; `stream` ise sırada onaysız çalışır.
+`steps` listesinde en çok 12 adım olur ve sırayla yapılır. Adımlarda `app`, `open`, `keys`, `obs`, `output`, `mic`, `mute`, `share`, `layout` ve `wait` (0.1-60 saniye) kullanılabilir. `mic`, `mute` ve OBS'in `record`, `mic`, `stream`, `replay`, `source` işlemlerine `"to": "ac"` veya `"to": "kapat"` eklenirse o anki durum ne olursa olsun aynı sonuç alınır. Bir adım olmazsa sıra durur. Güç işlemleri onay istediği için sıraya konamaz; `stream` ise sırada onaysız çalışır.
 
 ```json
 { "label": "Yayına başla", "icon": "start", "steps": [{ "app": "OBS Studio" }, { "obs": "scene", "scene": "Oyun" }, { "mic": "hepsi", "to": "ac" }, { "obs": "record", "to": "ac" }] }
@@ -136,7 +150,8 @@ OBS'te WebSocket sunucusu açık olmalı: **Araçlar > WebSocket Sunucu Ayarlar�
 | `not` | Hızlı not; bütün cihazlarda aynı, `not.txt` dosyasında | |
 | `obs` | Kayıt süresi, açık sahne, mikrofon ve düşen kareler | |
 | `sesli` | Micup'ta bulunduğun ses kanalı, sesteki kişiler ve dokununca girilen diğer kanallar | |
-| `gonder` | Cihazda yazılan yazıyı bilgisayarın panosuna koyar, içindeki bağlantıyı açar | |
+| `gonder` | Cihazdan fotoğraf ve dosya yollar (İndirilenler > PanDeck), yazıyı bilgisayarın panosuna koyar, içindeki bağlantıyı açar | |
+| `fare` | Dokunmatik fare: imleç, tıklama, kaydırma, klavye | |
 | `bosluk` | Boş yer | |
 
 ### Bekleme ekranı

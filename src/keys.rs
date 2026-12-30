@@ -123,6 +123,13 @@ fn keyboard(ki: KEYBDINPUT) -> INPUT {
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
 }
 
+/// Yazıyı olduğu gibi yazar; ^ + ! # gibi işaretler kısayol sayılmaz.
+pub fn write(text: &str) -> Result<(), String> {
+    let inputs: Vec<INPUT> = text.encode_utf16().flat_map(|u| [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP].map(|f| keyboard(KEYBDINPUT { wVk: VIRTUAL_KEY(0), wScan: u, dwFlags: f, time: 0, dwExtraInfo: 0 }))).collect();
+    if unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) } as usize != inputs.len() { return Err("Windows tuşu engelledi".into()); }
+    Ok(())
+}
+
 pub fn send(text: &str) -> Result<(), String> {
     if std::env::var_os("DECK_KEYS_DRY").is_some() { parse(text)?; crate::log(&format!("Kısayol: {text}")); return Ok(()); } // yalnızca denemeler için
     for stroke in parse(text)? {

@@ -79,7 +79,7 @@ pub fn ready(names: &[String], scenes: &[String]) -> Vec<(bool, Obj)> {
     // Programa bağlı değildir; kendiliğinden eklenmez, "+ Sayfa" ile seçilir.
     let pc = crate::pc::METRICS.iter().map(|(id, name)| json!({ "label": name, "pc": id }))
         .chain(crate::power::ACTIONS.iter().map(|(id, name, icon)| json!({ "label": name, "icon": icon, "power": id }))).collect();
-    vec![(false, start), (false, music), (obs.is_some(), page("Yayın", AUTO[0].1, 4, live)), (premiere.is_some(), page("Premiere", AUTO[1].1, 4, cut)), (photoshop.is_some(), page("Photoshop", AUTO[2].1, 4, photo)), (false, page("Bilgisayar", "", 3, pc))]
+    vec![(false, start), (false, music), (obs.is_some(), page("Yayın", AUTO[0].1, 4, live)), (premiere.is_some(), page("Premiere", AUTO[1].1, 4, cut)), (photoshop.is_some(), page("Photoshop", AUTO[2].1, 4, photo)), (false, page("Bilgisayar", "", 3, pc)), (false, page("Fare", "", 4, vec![widget("fare", 4, 4, "")]))]
 }
 
 const BROWSERS: &str = "chrome.exe|msedge.exe|brave.exe|firefox.exe|opera.exe";
@@ -228,7 +228,7 @@ mod tests {
             }
         }
         let pages = ready(&names, &["Oyun".into()]);
-        assert_eq!(pages.iter().map(|p| p.0).collect::<Vec<_>>(), [false, false, true, false, true, false]);
+        assert_eq!(pages.iter().map(|p| p.0).collect::<Vec<_>>(), [false, false, true, false, true, false, false]);
         for b in pages.iter().flat_map(|p| p.1["buttons"].as_array().unwrap()) {
             if let Some(k) = b["keys"].as_str() { assert!(crate::keys::is_single_chord(k), "{k}"); }
         }

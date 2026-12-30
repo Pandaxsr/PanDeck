@@ -74,6 +74,38 @@ pub fn resolve(name: &str) -> Option<String> {
     APPS.held().get(&name.to_lowercase()).map(|a| a.target.clone())
 }
 
+/// Kısayolun açtığı program ve ona verilen parametreler.
+fn link(path: &str) -> Option<(String, String)> {
+    let (mut file, mut args) = ([0u16; 1024], [0u16; 1024]);
+    unsafe {
+        let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;
+        l.cast::<IPersistFile>().ok()?.Load(&HSTRING::from(path), STGM_READ).ok()?;
+        l.GetPath(&mut file, std::ptr::null_mut(), SLGP_RAWPATH.0 as u32).ok()?;
+        let _ = l.GetArguments(&mut args);
+    }
+    let read = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]).to_lowercase();
+    Some((read(&file).rsplit('\\').next().unwrap_or("").into(), read(&args)))
+}
+
+/// Açık bir programın ("Discord.exe") Başlat menüsündeki adı.
+pub fn by_program(exe: &str) -> Option<String> {
+    static LINKS: Mutex<BTreeMap<String, Option<(String, String)>>> = Mutex::new(BTreeMap::new());
+    let exe = exe.to_lowercase();
+    let stem = exe.trim_end_matches(".exe");
+    let all: Vec<App> = { let good = names(); APPS.held().values().filter(|a| good.contains(&a.name)).cloned().collect() };
+    let mut links = LINKS.held();
+    all.into_iter().filter_map(|a| {
+        let points = if a.target.to_lowercase().ends_with(".lnk") { links.entry(a.target.clone()).or_insert_with(|| link(&a.target)).clone() } else { None };
+        let rank = match points {
+            Some((file, args)) if file == exe => if args.is_empty() { 4 } else { 1 },
+            Some((_, args)) if args.contains(&exe) => 3,
+            _ if a.name.to_lowercase() == stem => 2,
+            _ => 0,
+        };
+        (rank > 0).then_some((std::cmp::Reverse(rank), a.name.chars().count(), a.name))
+    }).min().map(|x| x.2)
+}
+
 pub fn names() -> Vec<String> {
     const JUNK: &[&str] = &["uninstall", "kaldır", "readme", "website", "web sitesi", "documentation", "release notes", "license", "licence", "manual", "faqs"];
     APPS.held().iter()

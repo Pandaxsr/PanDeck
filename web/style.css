@@ -382,6 +382,38 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
 .w-sesli.wide .act button { font-size: 19px; }
 .w-gonder .head { font-size: 17px; }
 .w-gonder textarea { display: block; width: 100%; margin: 10px 0 0; padding: 10px 12px; border: 1px solid rgba(128,137,156,.5); border-radius: 12px; outline: none; resize: none; background: rgba(128,137,156,.1); color: inherit; font: inherit; font-size: 18px; line-height: 1.4; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.pad { border: 1px solid rgba(128,137,156,.4); border-radius: 14px; overflow: hidden; background: rgba(128,137,156,.1); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.w-fare .pad.on { border-color: rgba(128,137,156,.8); background: rgba(128,137,156,.16); }
+.w-fare .pad .soft { font-size: 16px; line-height: 26px; text-align: center; }
+.w-fare .head { height: 40px; margin-bottom: 6px; font-size: 17px; line-height: 40px; }
+.widget.w-fare .head .clean { float: right; margin: 0; height: 40px; min-height: 0; padding: 0 14px; border: 1px solid rgba(128,137,156,.34); border-radius: 12px; background: rgba(128,137,156,.13); box-shadow: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 38px; }
+.w-fare .acts { margin: 8px -4px 0; overflow: hidden; }
+.w-fare .act button { touch-action: none; }
+.w-fare .act button svg { margin: 0; }
+.widget.w-fare .act .lit { border-color: #35b98c; }
+.w-fare input { display: block; width: 100%; height: 48px; margin: 0; padding: 0 14px; border: 1px solid rgba(128,137,156,.5); border-radius: 12px; outline: none; background: rgba(128,137,156,.1); color: inherit; font: inherit; font-size: 18px; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.w-fare input:focus { border-color: #35b98c; }
+.w-fare input[hidden] { display: none; }
+.w-fare .extra { height: 46px; margin: 8px -2px; overflow: hidden; }
+.w-fare .extra[hidden] { display: none; }
+.w-fare .extra .act { padding: 0 2px; }
+.widget.w-fare .extra .act button { height: 46px; min-width: 0; min-height: 0; font-size: 17px; padding: 0; line-height: 44px; }
+.widget.w-fare .act .on { background: rgba(128,137,156,.45); }
+.w-fare.low .head { display: none; }
+.w-gonder .pick { position: relative; height: 52px; overflow: hidden; border: 1px solid rgba(128,137,156,.34); border-radius: 12px; background: rgba(128,137,156,.13); font-size: 16px; line-height: 50px; font-weight: 600; text-align: center; white-space: nowrap; }
+.w-gonder .pick svg { display: inline-block; width: 22px; height: 22px; margin: 0 7px 0 0; vertical-align: -5px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.w-gonder .pick input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 60px; cursor: pointer; }
+.w-gonder .pick:focus-within { border-color: #35b98c; }
+.going, .after { min-height: 52px; margin-top: 10px; overflow: hidden; }
+.widget .going button, .widget .after button { float: right; height: 48px; margin: 2px 0 2px 12px; padding: 0 16px; border: 1px solid rgba(128,137,156,.34); border-radius: 12px; background: rgba(128,137,156,.13); box-shadow: none; color: inherit; font-size: 16px; font-weight: 600; }
+.going .soft { margin: 6px 0 8px; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.going .track { height: 8px; border-radius: 4px; overflow: hidden; background: rgba(128,137,156,.3); }
+.going .track i { display: block; width: 0; height: 100%; border-radius: 4px; background: #35b98c; }
+.after .soft { margin: 0; padding: 6px 0; font-size: 16px; line-height: 20px; word-wrap: break-word; }
+.w-gonder.low .head, .w-gonder.low .after { display: none; }
+.w-gonder.low textarea { margin-top: 0; }
+.w-gonder.low .acts { margin-top: 6px; }
+.widget.low .act button, .w-gonder.low .pick { height: 44px; line-height: 42px; }
 .w-gonder textarea:focus { border-color: #35b98c; }
 
 /* Bekleme ekranı */
@@ -573,6 +605,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
 #sheet .flow .tools button { min-height: 44px; margin: 0 8px 0 0; padding: 6px 14px; font-size: 15px; }
 #sheet .flow button[disabled] { opacity: .4; }
 #sheet .flow .more { width: 100%; min-height: 50px; }
+#sheet .body > .more, #sheet .body > div > .more { display: block; width: 100%; min-height: 50px; margin: 0 0 12px; }
+#sheet .body > div > .hint + .more { margin-top: 14px; }
+#sheet .body .more[disabled] { opacity: .5; }
+.screens { margin: 0 -5px 8px; overflow: hidden; }
+.screen { float: left; padding: 0 5px; }
+.screen .view { position: relative; overflow: hidden; border: 2px solid rgba(128,137,156,.6); border-radius: 10px; }
+.screen .hint { margin: 4px 0 8px; text-align: center; }
+#sheet .screen .win { position: absolute; min-height: 0; margin: 0; padding: 2px 4px; overflow: hidden; border: 2px solid rgba(128,137,156,.45); border-radius: 7px; font-size: 13px; line-height: 1.25; white-space: normal; word-wrap: break-word; }
+#sheet .screen .win.on { border-color: #ffb45e; }
 
 /* Ses · kanalın tamamı sürüklenebilir. Seviye çizgisi metnin altındadır. */
 #song { height: 148px; margin-bottom: 24px; }

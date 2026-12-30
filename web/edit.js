@@ -18,10 +18,14 @@
   var NAMES = { 'obs64.exe': 'OBS Studio', 'chrome.exe': 'Google Chrome', 'msedge.exe': 'Microsoft Edge', 'explorer.exe': 'Dosya Gezgini', 'brave.exe': 'Brave', 'code.exe': 'VS Code', 'ms-teams.exe': 'Teams',
     'chrome.exe|msedge.exe|brave.exe|firefox.exe|opera.exe': 'Tarayıcılar' };
   function program(n) { return NAMES[n.toLowerCase()] || n.split('|')[0].replace(/\.exe$/i, ''); }
-  var KINDS = [['app', 'Uygulama'], ['web', 'Web sitesi'], ['keys', 'Kısayol'], ['media', 'Medya'], ['obs', 'OBS'], ['pc', 'Bilgisayar bilgisi'], ['mic', 'Mikrofon'], ['mute', 'Program sesi'], ['share', 'Ekran paylaş'], ['output', 'Ses çıkışı'], ['jog', 'Kurgu tekerleği'], ['steps', 'Sıralı işler'], ['page', 'Sayfaya git'], ['power', 'Güç']];
+  var KINDS = [['app', 'Uygulama'], ['web', 'Web sitesi'], ['keys', 'Kısayol'], ['media', 'Medya'], ['obs', 'OBS'], ['pc', 'Bilgisayar bilgisi'], ['mic', 'Mikrofon'], ['mute', 'Program sesi'], ['share', 'Ekran paylaş'], ['output', 'Ses çıkışı'], ['layout', 'Ekran düzeni'], ['jog', 'Kurgu tekerleği'], ['steps', 'Sıralı işler'], ['page', 'Sayfaya git'], ['power', 'Güç']];
   // Sıralı işin bir adımında yapılabilecekler.
-  var STEPS = [['app', 'Uygulama'], ['web', 'Web sitesi'], ['keys', 'Kısayol'], ['media', 'Medya'], ['obs', 'OBS'], ['mic', 'Mikrofon'], ['mute', 'Program sesi'], ['share', 'Ekran paylaş'], ['output', 'Ses çıkışı'], ['wait', 'Bekle']];
-  var MAX_STEPS = 12, WAITS = ['0.5', '1', '2', '3', '5', '10', '15', '30', '60'];
+  var STEPS = [['app', 'Uygulama'], ['web', 'Web sitesi'], ['keys', 'Kısayol'], ['media', 'Medya'], ['obs', 'OBS'], ['mic', 'Mikrofon'], ['mute', 'Program sesi'], ['share', 'Ekran paylaş'], ['output', 'Ses çıkışı'], ['layout', 'Ekran düzeni'], ['wait', 'Bekle']];
+  // Ekran düzeninde bir pencerenin yeri: ekranın yüzdesi olarak sol, üst, en, boy.
+  var PLACES = [['0,0,100,100', 'Tam ekran'], ['0,0,50,100', 'Sol yarı'], ['50,0,50,100', 'Sağ yarı'], ['0,0,100,50', 'Üst yarı'], ['0,50,100,50', 'Alt yarı'],
+    ['0,0,50,50', 'Sol üst'], ['50,0,50,50', 'Sağ üst'], ['0,50,50,50', 'Sol alt'], ['50,50,50,50', 'Sağ alt'],
+    ['0,0,33,100', 'Sol üçte bir'], ['33,0,34,100', 'Orta üçte bir'], ['67,0,33,100', 'Sağ üçte bir'], ['0,0,67,100', 'Sol üçte iki'], ['33,0,67,100', 'Sağ üçte iki']];
+  var MAX_SPOTS = 10, MAX_STEPS = 12, WAITS = ['0.5', '1', '2', '3', '5', '10', '15', '30', '60'];
   var COLORS = [['', 'Otomatik'], ['gri', 'Gri'], ['kirmizi', 'Kırmızı'], ['turuncu', 'Turuncu'], ['sari', 'Sarı'], ['yesil', 'Yeşil'], ['turkuaz', 'Turkuaz'], ['mavi', 'Mavi'], ['mor', 'Mor'], ['pembe', 'Pembe']];
 
   function el(tag, cls, text) {
@@ -428,14 +432,17 @@
   }
 
   // ---------- Tuşun ve adımın yapacağı iş ----------
+  function readLayout(text) { return text ? text.split('|').map(function (s) { var p = s.split('>'); return { program: p[0], screen: Number(p[1]), at: p[2], app: p[3] || '' }; }) : []; }
+  function writeLayout(list) { return list.map(function (s) { return [s.program, s.screen, s.at, s.app].join('>'); }).join('|'); }
   function readKind(b) {
-    var d = { repeat: b ? !!b.repeat : false, kind: 'app', app: '', url: '', mods: '', key: '', media: '', obs: '', scene: '', source: '', pc: '', power: '', to: '', behind: false, mute: '', share: 'Micup.exe', out1: '', out2: '', page: '', wait: '2', steps: [], set: b && b.to || '' };
+    var d = { repeat: b ? !!b.repeat : false, kind: 'app', app: '', url: '', mods: '', key: '', media: '', obs: '', scene: '', source: '', pc: '', power: '', to: '', behind: false, mute: '', share: 'Micup.exe', out1: '', out2: '', page: '', wait: '2', layout: [], steps: [], set: b && b.to || '' };
     var m = null;
     if (b) {
       if (b.kind === 'app') d.app = b.value;
       else if (b.kind === 'pc') { d.kind = 'pc'; d.pc = b.value; }
       else if (b.kind === 'output') { d.kind = 'output'; d.out1 = b.value.split('|')[0]; d.out2 = b.value.split('|')[1] || ''; }
       else if (b.kind === 'steps') { d.kind = 'steps'; d.steps = b.steps.map(function (s) { var x = readKind(s); x.was = s; return x; }); }
+      else if (b.kind === 'layout') { d.kind = 'layout'; d.layout = readLayout(b.value); }
       else if (b.kind === 'wait') { d.kind = 'wait'; d.wait = b.value; }
       else if (b.kind === 'jog' || b.kind === 'mic') d.kind = b.kind;
       else if (b.kind === 'mute') { d.kind = 'mute'; d.mute = b.value; }
@@ -465,6 +472,7 @@
     else if (d.kind === 'jog') { out.value = 'premiere'; out.repeat = false; }
     else if (d.kind === 'power') { out.value = d.power; out.repeat = false; }
     else if (d.kind === 'obs') { out.value = d.obs; if (d.obs === 'scene' || d.obs === 'source') out.scene = d.scene; if (d.obs === 'source') out.source = d.source; }
+    else if (d.kind === 'layout') { out.value = writeLayout(d.layout); out.repeat = false; }
     else if (d.kind === 'wait') out.value = d.wait;
     else if (d.kind === 'steps') { out.repeat = false; out.steps = d.steps.map(function (x) { var o = { kind: x.kind, value: '', scene: '', source: '', option: '', to: canSet(x) ? x.set : '' }; writeKind(x, x.was, o); return { kind: o.kind, value: o.value, scene: o.scene, source: o.source, option: o.option, to: o.to }; }); }
     else { out.kind = b.kind; out.value = b.value; out.option = b.option; }
@@ -487,6 +495,7 @@
     if (k === 'mute') return d.mute ? program(d.mute) + ' sesi' + end : '';
     if (k === 'share') return program(d.share) + ' ekran paylaş';
     if (k === 'output') return d.out1 === 'hepsi' ? 'Sonraki ses çıkışı' : d.out1 ? 'Ses: ' + d.out1 + (d.out2 ? ' / ' + d.out2 : '') : '';
+    if (k === 'layout') return d.layout.length ? 'Ekran düzeni: ' + d.layout.map(function (s) { return s.app || program(s.program); }).join(', ') : '';
     if (k === 'page') return d.page;
     if (k === 'steps') return 'Sıralı işler';
     if (k === 'jog') return 'Kurgu tekerleği';
@@ -611,6 +620,10 @@
         if (!(b && b.kind === 'jog')) suggest('Kurgu tekerleği', 'jog');
         body.appendChild(el('p', 'hint', 'Tuş, Premiere için parmakla çevrilen tekerleği açar.'));
       },
+      layout: function () {
+        if (!(b && b.kind === 'layout')) suggest('Ekran düzeni', 'layout');
+        layoutBody(d, body);
+      },
       wait: function () {
         var list = WAITS.slice();
         if (list.indexOf(d.wait) < 0) list.push(d.wait);
@@ -677,6 +690,112 @@
       body.appendChild(c);
     }
     BODY[d.kind]();
+  }
+
+  // Hangi program hangi ekranın neresinde dursun?
+  function layoutBody(d, body) {
+    var info = null, take = el('button', 'more', 'Şu anki dizilişi al'), map = el('div', 'screens'), list = el('div', 'flow'), foot = el('div'), result = el('p', 'hint'), openAt = -1, running = false;
+    result.setAttribute('role', 'status');
+    function name(s) { return s.app || program(s.program); }
+    function place(at) { var p = PLACES.filter(function (x) { return x[0] === at; })[0]; return p ? p[1] : 'Kendi yeri'; }
+    function screenName(n) { return 'Ekran ' + n + (n === 1 ? ' (asıl)' : ''); }
+    function count() { return d.layout.reduce(function (m, s) { return Math.max(m, s.screen); }, info ? info.screens.length : 1); }
+    function load(then) {
+      P.call('GET', '/api/dizilis', null, function (status, r) {
+        if (!body.parentNode) return;
+        if (status !== 200) { result.textContent = r.error || 'Açık pencereler okunamadı, yeniden dene.'; return; }
+        info = r;
+        if (then) then();
+        draw();
+      });
+    }
+    function draw() {
+      map.innerHTML = list.innerHTML = foot.innerHTML = '';
+      var many = count() > 1;
+      for (var n = 1; d.layout.length && n <= count(); n++) (function (n) {
+        var s = info && info.screens[n - 1], cell = el('div', 'screen'), view = el('div', 'view');
+        view.style.paddingTop = s ? Math.min(180, s[1] / s[0] * 100) + '%' : '56%';
+        cell.style.width = many ? '50%' : '100%';
+        d.layout.forEach(function (x, i) {
+          if (x.screen !== n) return;
+          var a = x.at.split(','), w = el('button', 'win' + (openAt === i ? ' on' : ''), name(x));
+          w.style.left = a[0] + '%'; w.style.top = a[1] + '%'; w.style.width = a[2] + '%'; w.style.height = a[3] + '%';
+          w.setAttribute('aria-label', name(x) + ', ' + place(x.at));
+          w.addEventListener('click', function () { openAt = openAt === i ? -1 : i; draw(); }, false);
+          view.appendChild(w);
+        });
+        cell.appendChild(view);
+        if (many) cell.appendChild(el('p', 'hint', screenName(n) + (info && !s ? ': bağlı değil' : '')));
+        map.appendChild(cell);
+      })(n);
+      d.layout.forEach(function (x, i) { list.appendChild(row(x, i, many)); });
+      if (info && d.layout.length < MAX_SPOTS) {
+        var names = info.open.map(function (o, i) { return [String(i), o.app || program(o.program)]; });
+        foot.appendChild(select([['', '+ Açık bir programı ekle']].concat(names), '', function (v) {
+          if (v === '') return;
+          var o = info.open[Number(v)];
+          d.layout.push({ program: o.program, screen: 1, at: '0,0,50,100', app: o.app });
+          openAt = d.layout.length - 1; draw();
+        }, 'Program ekle'));
+        foot.appendChild(el('p', 'hint', 'Listede olmayan programı önce bilgisayarda aç, sonra bu ekrana yeniden gir.'));
+      }
+      if (d.layout.length) {
+        var test = el('button', 'more', running ? 'Diziliyor…' : 'Şimdi dene');
+        test.disabled = running;
+        test.addEventListener('click', tryIt, false);
+        foot.appendChild(test);
+      }
+      take.disabled = running;
+    }
+    function row(x, i, many) {
+      var r = el('div', 'job' + (openAt === i ? ' open' : '')), head = el('button', 'head'), p = el('div', 'panel');
+      head.appendChild(el('span', 'no', String(i + 1)));
+      head.appendChild(el('span', 'what', name(x) + ' · ' + (many ? 'ekran ' + x.screen + ', ' : '') + place(x.at).toLowerCase()));
+      head.setAttribute('aria-expanded', String(openAt === i));
+      head.addEventListener('click', function () { openAt = openAt === i ? -1 : i; draw(); }, false);
+      r.appendChild(head);
+      if (openAt !== i) return r;
+      if (many) {
+        var all = [];
+        for (var n = 1; n <= count(); n++) all.push([String(n), screenName(n)]);
+        p.appendChild(select(all, String(x.screen), function (v) { x.screen = Number(v); draw(); }, 'Ekran'));
+      }
+      var second = el('div', many ? 'second' : ''), places = PLACES.slice(), del = el('button', '', 'Düzenden çıkar'), tools = el('div', 'tools');
+      if (place(x.at) === 'Kendi yeri') places.unshift([x.at, 'Kendi yeri']);
+      second.appendChild(select(places, x.at, function (v) { x.at = v; draw(); }, 'Yer'));
+      p.appendChild(second);
+      if (info && !x.app) p.appendChild(el('p', 'hint', 'Bu program Başlat menüsünde bulunamadı; tuş onu yerine koyar ama kapalıysa açamaz.'));
+      del.addEventListener('click', function () { d.layout.splice(i, 1); openAt = -1; draw(); }, false);
+      tools.appendChild(del); p.appendChild(tools); r.appendChild(p);
+      return r;
+    }
+    function tryIt() {
+      running = true; result.textContent = ''; draw();
+      function end(text) { running = false; result.textContent = text; draw(); }
+      P.call('POST', '/api/dizilis', { layout: writeLayout(d.layout) }, function (status, r) {
+        if (status !== 200) return end(r.error || 'Bilgisayara ulaşılamıyor.');
+        (function look() {
+          setTimeout(function () {
+            if (!body.parentNode) return;
+            P.call('POST', '/api/dizilis', { state: true }, function (status, now) {
+              if (status !== 200) return end(now.error || 'Bilgisayara ulaşılamıyor.');
+              if (now.run && now.run.run === r.run && !now.run.ended) return look();
+              end(now.run && now.run.error ? now.run.error + '.' : 'Pencereler yerinde.');
+            });
+          }, 500);
+        })();
+      });
+    }
+    take.addEventListener('click', function () {
+      load(function () {
+        d.layout = readLayout(info.now); openAt = -1;
+        result.textContent = d.layout.length ? '' : 'Açık bir pencere bulunamadı.';
+      });
+    }, false);
+    body.appendChild(el('p', 'hint first', 'Bilgisayarda pencerelerini istediğin gibi diz, sonra dizilişi al. Tuşa basınca hepsi yerine gider, kapalı olanlar açılır.'));
+    [take, map, list, foot, result].forEach(function (e) { body.appendChild(e); });
+    draw();
+    load();
   }
 
   // Adımlar: dokununca altında açılır, okla yer değiştirir.
@@ -847,6 +966,7 @@
       e.preventDefault();
       var out = { id: b ? b.id : null, label: d.label, icon: d.icon, repeat: d.repeat, kind: d.kind, value: '', option: '', color: d.color, w: d.w, h: d.h };
       writeKind(d, b, out);
+      if (d.kind === 'layout' && !d.layout.length) return P.note('Önce şu anki dizilişi al ya da bir program ekle.');
       if (!/\S/.test(out.label)) {
         P.note(out.value ? 'Tuşa bir ad ver.' : 'Önce tuşun ne yapacağını seç.');
         sheet.scrollTop = 0;

@@ -29,13 +29,15 @@ Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan ba
 |---|---|
 | **Uygulama ve kısayol** | Program, klasör ve web sitesi açar; açık programa kısayol gönderir |
 | **OBS** | Sahne değiştirir; kaydı, yayını, kaynakları ve mikrofonu yönetir |
+| **Ekran düzeni** | Tek tuşla pencereleri kendi ekranına ve yerine dizer, kapalı programı açar |
 | **Ses** | Genel sesi ve her programın sesini ayrı ayarlar, hoparlör ile kulaklık arasında geçer |
 | **Müzik** | Çalan şarkıyı kapağıyla gösterir, duraklatır ve değiştirir |
 | **Bilgisayar durumu** | Sıcaklık, kullanım, bellek, disk ve ağı gösterir; ısınınca uyarır |
 | **Widget'lar** | Saat, hava, takvim, yapılacaklar, odak sayacı ve grafikler |
 | **Masaüstü widget'ları** | Aynı kutuları bilgisayarın masaüstüne de koyar; pano geçmişi, geri sayım ve son dosyalar eklenir |
 | **Micup kanalları** | Ses kanallarını ve içindekileri gösterir, dokununca kanala girer |
-| **Bilgisayara gönder** | Telefonda yazdığın yazıyı bilgisayarın panosuna koyar, bağlantıyı açar |
+| **Dokunmatik fare** | Tableti veya telefonu dokunmatik yüzey yapar: imleç, tıklama, kaydırma ve klavye |
+| **Bilgisayara gönder** | Telefondaki fotoğraf, video ve dosyaları bilgisayara yollar; yazıyı panoya koyar, bağlantıyı açar |
 | **Bekleme ekranı** | Dokunulmayınca büyük saat, hava ve çalan şarkıyı gösterir |
 | **Sıralı işler** | Tek dokunuşla art arda en çok 12 iş yapar |
 | **Uzun basma** | Bir tuşa ikinci iş koyar: dokununca biri, basılı tutunca diğeri |
@@ -83,6 +85,30 @@ Sağ alttaki **Düzenle**'ye dokun. Bilgisayarda yapmak istersen saatin yanında
 | Uygulamaların tuşlarını toplu eklemek | **+ Ekle > Uygulama kur** |
 
 Her değişiklik hemen kaydedilir ve bütün cihazlarda görünür. Klasör açma ve sıralı işler gibi bazı ayarlar [ayar dosyasından](docs/ayarlar.md) yapılır.
+
+### Ekran düzeni
+
+Pencerelerini bilgisayarda istediğin gibi diz. Sonra **Düzenle > + Ekle > Yeni tuş > Ekran düzeni** seç ve **Şu anki dizilişi al**'a dokun. Tuşa basınca açık pencereler yerine gider, kapalı programlar açılıp yerleşir. Her programın ekranını ve yerini listeden değiştirebilir, **Şimdi dene** ile kaydetmeden sınayabilirsin. Yönetici olarak açılmış pencereleri Windows taşıtmaz.
+
+### Dokunmatik fare
+
+**Düzenle**'den **Fare** hazır sayfasını ekle ya da **Dokunmatik fare** widget'ını istediğin sayfaya koy.
+
+| Hareket | Ne yapar |
+|---|---|
+| Parmağını kaydır | İmleci oynatır |
+| Dokun, çift dokun | Tıklar, çift tıklar |
+| İki parmakla dokun | Sağ tıklar |
+| İki parmağı sürükle | Sayfayı kaydırır |
+| Çift dokunup bırakmadan sürükle | Tutup taşır, yazı seçer |
+
+Alttaki klavye simgesi yazı alanını açar: telefonda yazdığın her harf bilgisayarda, imlecin olduğu yerde çıkar. Yazılanlar kaydedilmez; ama bağlantı şifreli olmadığı için güvenmediğin bir ağda parola yazma.
+
+**Sol tık** ve **Sağ tık** düğmeleri basılı tutulabilir. Hızı her cihaz kendisi için saklar. Bağlantı koparsa basılı kalan tuş kendiliğinden bırakılır. Yönetici olarak açılmış pencerelerde Windows tıklamayı engeller.
+
+### Fotoğraf ve dosya gönderme
+
+**Bilgisayara gönder** widget'ında **Fotoğraf** veya **Dosya**'ya dokunup seç; birden çok dosya seçebilirsin. Gelenler bilgisayarda **İndirilenler > PanDeck** klasörüne konur, **Klasörü aç** bu klasörü bilgisayarda açar. Aynı adlı dosyanın üstüne yazılmaz. Bağlantı kısa süre koparsa gönderme kaldığı yerden sürer; bu sırada panel sayfası açık kalmalı. Bir dosya en çok 8 GB olabilir. Program çalıştıran türler (`.exe`, `.bat`, `.lnk` gibi) güvenlik nedeniyle alınmaz.
 
 ### Ses ve müzik
 
@@ -145,6 +171,7 @@ Bilgisayara ve telefona [Tailscale](https://tailscale.com/download) kur, ikisind
 - **Ağ:** Yalnızca yerel ağdan ve Tailscale'den gelen bağlantılar kabul edilir. Başka web sitelerinden gelen istekler reddedilir.
 - **Yetki:** Eşleşmiş cihaz bilgisayarına tuş gönderebilir. Kaybolan cihazı hemen **Cihazlar ve yedek**'ten sil.
 - **Pano:** Cihazlar bilgisayarın panosuna yazı koyabilir ama panoyu okuyamaz. Masaüstündeki pano geçmişi kapalı gelir, diske yazılmaz.
+- **Dosyalar:** Eşleşmiş cihaz yalnızca **İndirilenler > PanDeck** klasörüne dosya koyabilir; bilgisayardaki dosyaları okuyamaz, silemez, üstüne yazamaz. Gelen dosya kendiliğinden açılmaz.
 - **Güncelleme:** Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur; eski bir sürüm yeni gibi gösterilemez.
 
 **İnternete ne gider?** Yeni sürüm denetimi GitHub'a, hava durumu [Open-Meteo](https://open-meteo.com)'ya bağlanır. Open-Meteo'ya yalnızca aradığın şehir adı ve seçtiğin şehrin konumu gider; hava kutusu kullanmazsan ve şehir aramazsan bağlanılmaz. Sürüm denetimini simgenin sağ tık menüsünden kapatabilirsin.

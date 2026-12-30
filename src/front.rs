@@ -21,9 +21,9 @@ pub fn path_of(pid: u32) -> Option<String> {
     }
 }
 
-fn exe_of(pid: u32) -> Option<String> { path_of(pid)?.rsplit('\\').next().map(String::from) }
+pub fn exe_of(pid: u32) -> Option<String> { path_of(pid)?.rsplit('\\').next().map(String::from) }
 
-fn pid_of(window: HWND) -> u32 {
+pub fn pid_of(window: HWND) -> u32 {
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(window, Some(&mut pid)); }
     pid

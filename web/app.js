@@ -59,6 +59,9 @@
     list: '<path d="M10 6.500h10M10 12h10M10 17.500h10M3.800 6.500l1.200 1.200 2-2.400M3.800 12l1.200 1.200 2-2.400M3.800 17.500l1.200 1.200 2-2.400"/>',
     timer: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 3h5"/>',
     pulse: '<path d="M3 12.500h4l2.500-7 4.500 13 2.500-6H21"/>',
+    keyboard: '<rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/>',
+    mouse: '<rect x="6.500" y="3" width="11" height="18" rx="5.500"/><path d="M12 6.500v3.500"/>',
+    photo: '<rect x="3" y="4.500" width="18" height="15" rx="2.500"/><circle cx="8.500" cy="9.500" r="1.700"/><path d="M3.500 17l5-4.500 3.500 3 3.500-4 5 5"/>',
     camera: '<rect x="3" y="6.500" width="12.500" height="11" rx="2"/><path d="M15.500 11l5.500-3.500v9L15.500 13"/>',
     share: '<rect x="3.500" y="4.500" width="17" height="11.500" rx="1.500"/><path d="M8.500 20h7M12 13V7.500M9.500 10L12 7.500l2.500 2.500"/>',
     stream: '<circle cx="12" cy="12" r="2.500"/><path d="M8 8a5.700 5.700 0 0 0 0 8M16 8a5.700 5.700 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
@@ -70,6 +73,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     refresh: '<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.300M20 4.500v4.800h-4.800"/>',
     shuffle: '<path d="M3.500 7H7l9 10h4.500M3.500 17H7l2.500-2.800M13 10l3-3h4.500M18 4.500L20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>',
+    layout: '<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M11 4.500v15M11 12h9.500"/>',
     desktop: '<rect x="3.500" y="4.500" width="17" height="11.500" rx="1.500"/><path d="M12 16v4M8.500 20h7"/>'
   };
   // ---------- Renk ----------
@@ -210,19 +214,19 @@
   var agent = navigator.userAgent, kind = /iPhone|iPod/.test(agent) ? 'iPhone' : /iPad/.test(agent) || /Macintosh/.test(agent) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(agent) ? 'Android' : 'Bilgisayar';
 
   function call(method, url, body, done) {
-    var x = new XMLHttpRequest();
+    var x = new XMLHttpRequest(), piece = window.Blob && body instanceof window.Blob; // dosya parçası olduğu gibi gider
     x.open(method, url, true);
-    x.timeout = 10000;
+    x.timeout = piece ? 20000 : 10000;
     if (window.DeckDesk) x.setRequestHeader('X-Deck-Desk', window.DeckDesk); // bilgisayarın masaüstündeki sayfa
     else if (token) { x.setRequestHeader('X-Deck-Token', token); x.setRequestHeader('X-Deck-Kind', kind); }
-    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    if (body) x.setRequestHeader('Content-Type', piece ? 'application/octet-stream' : 'application/json');
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
       var data = {};
       try { data = JSON.parse(x.responseText); } catch (e) {}
       done(x.status, data);
     };
-    x.send(body ? JSON.stringify(body) : null);
+    x.send(piece ? body : body ? JSON.stringify(body) : null);
   }
 
   function note(text, stay) {
@@ -354,6 +358,7 @@
     if (name === undefined || name === front || fingers) return;
     front = name;
     if (!name || pinned || !deck || deck.pages[at].name === name) return;
+    if (deck.pages[at].buttons.some(function (b) { return b.widget === 'fare'; })) return; // fareyle başka programa tıklayınca fare elden gitmesin
     for (var i = 0; i < deck.pages.length; i++) if (deck.pages[i].name === name) {
       guard = Date.now() + 350; // tam o anda inen parmak yeni sayfadaki tuşa basmasın
       return show(i, i > at ? 1 : -1);

@@ -33,7 +33,8 @@
     not: { name: 'Hızlı not', text: 'Bütün cihazlarda aynı not', icon: 'text', size: [2, 2], min: [2, 1] },
     obs: { name: 'OBS durumu', text: 'Kayıt, sahne, mikrofon', icon: 'record', size: [2, 1], min: [2, 1] },
     sesli: { name: 'Micup kanalları', text: 'Seste kimler var, dokun gir', icon: 'headphones', size: [4, 4], min: [2, 2] },
-    gonder: { name: 'Bilgisayara gönder', text: 'Yazıyı panoya koy, bağlantıyı aç', icon: 'paste', size: [4, 2], min: [2, 2] },
+    gonder: { name: 'Bilgisayara gönder', text: 'Fotoğraf, dosya, yazı ve bağlantı', icon: 'paste', size: [4, 2], min: [2, 2] },
+    fare: { name: 'Dokunmatik fare', text: 'İmleç, tıklama, kaydırma, yazı', icon: 'mouse', size: [4, 4], min: [2, 2] },
     bosluk: { name: 'Boşluk', text: 'Tuşların arasını açar', icon: 'deselect', size: [1, 1], min: [1, 1] }
   };
 
@@ -505,14 +506,107 @@
   };
 
   // Cihazda yazılan veya yapıştırılan yazı bilgisayarın panosuna gider; içinde bağlantı varsa tarayıcıda açılır.
+  // Dosya gönderme sayfa değişince de sürer; kutu yalnızca durumunu gösterir.
+  var post = (function () {
+    var queue = [], now = null, sent = 0, total = 0, said = '', wrong = [], seen = [];
+    function tell() { seen.forEach(function (f) { f(); }); }
+    function size(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace('.', ',') + ' MB'; }
+    function next() {
+      var f = now = queue.shift() || null;
+      if (!f) {
+        said = (sent ? sent + ' dosya bilgisayarda' : '') + (wrong.length ? (sent ? '. ' : '') + wrong[0] + (wrong.length > 1 ? ' (ve ' + (wrong.length - 1) + ' dosya daha gitmedi)' : '') : '');
+        total = 0;
+        if (said) P.note(said);
+        return tell();
+      }
+      f.at = 0; f.lost = 0; f.step = 1048576;
+      tell();
+      P.call('POST', '/api/aktar', { name: f.file.name.slice(-200), size: f.file.size }, function (status, d) {
+        if (now !== f) { if (d.id) P.call('POST', '/api/aktar', { cancel: d.id }, function () {}); return; }
+        if (status !== 200) return end(f, status, d);
+        if (d.done) { sent++; return next(); }
+        f.id = d.id; piece(f);
+      });
+    }
+    function end(f, status, d) {
+      if (status === 401) { queue = []; P.showPair(); }
+      wrong.push(f.file.name + ': ' + (d && d.error || 'bilgisayara ulaşılamıyor'));
+      if (status === 0) queue = []; // bağlantı yoksa kalanlar da gitmez
+      next();
+    }
+    function piece(f) {
+      var cut = f.file.slice || f.file.webkitSlice;
+      P.call('POST', '/api/aktar/parca?id=' + f.id + '&at=' + f.at, cut.call(f.file, f.at, Math.min(f.file.size, f.at + f.step)), function (status, d) {
+        if (now !== f) return;
+        if (status === 200) {
+          f.lost = 0;
+          if (d.done) { sent++; return next(); }
+          f.at = d.at; tell();
+          return piece(f);
+        }
+        // Bağlantı kısa süre koptuysa kaldığı yerden sürer; yavaş ağda parça küçülür.
+        if (status !== 0 || ++f.lost > 20) return end(f, status, d);
+        f.step = 262144; tell();
+        setTimeout(function () { if (now === f) piece(f); }, 1500);
+      });
+    }
+    return {
+      add: function (files) {
+        var i;
+        if (!now) { sent = total = 0; wrong = []; said = ''; }
+        for (i = 0; i < files.length; i++) queue.push({ file: files[i] });
+        total += files.length;
+        if (!now) next(); else tell();
+      },
+      stop: function () {
+        var f = now;
+        queue = []; now = null; total = 0;
+        said = sent ? sent + ' dosya gitti, kalanı durduruldu' : 'Gönderme durduruldu';
+        if (f && f.id) P.call('POST', '/api/aktar', { cancel: f.id }, function () {});
+        tell();
+      },
+      state: function () {
+        if (!now) return { busy: false, text: said, sent: sent };
+        var n = total - queue.length;
+        return { busy: true, part: now.file.size ? now.at / now.file.size : 1, text: now.lost ? 'Bağlantı koptu, yeniden deneniyor…' : (total > 1 ? n + ' / ' + total + ' · ' : '') + size(now.at) + ' / ' + size(now.file.size) + ' · ' + now.file.name };
+      },
+      watch: function (box, f) { seen = seen.filter(function (x) { return document.body.contains(x.box); }); f.box = box; seen.push(f); }
+    };
+  })();
+
   MAKE.gonder = function (box) {
     var head = el('div', 'head', 'Bilgisayara gönder'), text = el('textarea'), bar = el('div', 'acts'), copy = el('button', '', 'Panoya koy'), open = el('button', '', 'Bağlantıyı aç'), busy = false;
+    var files = el('div', 'acts'), going = el('div', 'going'), line = el('p', 'soft'), track = el('div', 'track'), fill = el('i'), stop = el('button', '', 'Durdur'), after = el('div', 'after'), done = el('p', 'soft'), show = el('button', '', 'Klasörü aç');
     text.maxLength = 10000; text.placeholder = 'Yaz veya yapıştır…'; text.setAttribute('aria-label', 'Gönderilecek yazı'); text.spellcheck = false;
-    [copy, open].forEach(function (b) { var s = el('span', 'act'); s.style.width = '50%'; s.appendChild(b); bar.appendChild(s); });
-    [head, text, bar].forEach(function (e) { box.appendChild(e); });
+    function half(parent, e) { var s = el('span', 'act'); s.style.width = '50%'; s.appendChild(e); parent.appendChild(s); return s; }
+    half(bar, copy); half(bar, open);
+    // Seçme kutusu düğmenin üstünde görünmeden durur: eski iPad'lerde de tek dokunuşla açılır.
+    function picker(caption, icon, accept) {
+      var b = el('div', 'pick'), i = el('input');
+      b.innerHTML = draw(P.icons[icon]); b.appendChild(el('span', '', caption));
+      i.type = 'file'; i.multiple = true; if (accept) i.accept = accept;
+      i.setAttribute('aria-label', caption + ' gönder');
+      i.addEventListener('change', function () { var l = [].slice.call(i.files || []); i.value = ''; if (l.length) post.add(l); }, false);
+      own(i); b.appendChild(i);
+      half(files, b);
+    }
+    picker('Fotoğraf', 'photo', 'image/*,video/*');
+    picker('Dosya', 'folder', '');
+    track.appendChild(fill);
+    [stop, line, track].forEach(function (e) { going.appendChild(e); });
+    [show, done].forEach(function (e) { after.appendChild(e); });
+    line.setAttribute('role', 'status');
+    [head, text, bar, files, going, after].forEach(function (e) { box.appendChild(e); });
     own(text);
     function link() { var m = text.value.match(/(^|\s)((https?:\/\/|www\.)[^\s"<>]+)/i); return m ? m[2].replace(/[.,;:!?)]+$/, '') : ''; }
     function paint() { copy.disabled = busy || !/\S/.test(text.value); open.disabled = busy || !link(); }
+    function progress() {
+      var s = post.state();
+      files.hidden = s.busy; going.hidden = !s.busy;
+      after.hidden = s.busy || !s.text; show.hidden = !s.sent;
+      put(s.busy ? line : done, s.text);
+      if (s.busy) fill.style.width = Math.round(s.part * 100) + '%';
+    }
     function send(body, said) {
       if (busy) return;
       var was = text.value;
@@ -525,10 +619,190 @@
     }
     copy.addEventListener('click', function () { send({ text: text.value }, 'Bilgisayarın panosunda, Ctrl+V ile yapıştır'); }, false);
     open.addEventListener('click', function () { send({ text: link(), open: true }, 'Bilgisayarda açıldı'); }, false);
+    stop.addEventListener('click', post.stop, false);
+    show.addEventListener('click', function () { P.call('POST', '/api/aktar', { show: true }, function (status, d) { if (status === 200) P.note('Bilgisayarda açıldı'); else fail(status, d); }); }, false);
     text.addEventListener('input', paint, false);
-    paint();
-    // Kutu, klavye açıkken de düğmeler görünsün diye çok uzamaz.
-    return { fit: function (w, h) { text.style.height = clamp(h - 124, 40, 220) + 'px'; } };
+    post.watch(box, progress);
+    paint(); progress();
+    // Kutu, klavye açıkken de düğmeler görünsün diye çok uzamaz. Alçak kutuda başlık ve sonuç satırı gizlenir.
+    return { fit: function (w, h) { var low = h < 250; box.className = 'widget w-gonder' + (low ? ' low' : ''); text.style.height = clamp(h - (low ? 136 : 246), 40, 220) + 'px'; } };
+  };
+
+  // Parmak hareketleri tek sırada gider: yanıt beklenirken gelenler birleştirilir, yavaş ağda gecikme birikmez.
+  MAKE.fare = function (box) {
+    var SPEEDS = [['Yavaş', .7], ['Normal', 1.2], ['Hızlı', 2]], speed = 1, SLOP = 7, TAP = 300;
+    var head = el('div', 'head', 'Dokunmatik fare'), pace = el('button', 'clean'), pad = el('div', 'pad'), hint = el('div', 'soft'), bar = el('div', 'acts');
+    var queue = [], busy = false, held = [false, false], beat = null, rest = [0, 0, 0, 0], told = 0;
+    var mode = '', most = 0, moved = false, began = 0, x = 0, y = 0, seen = 0, lastTap = 0, again = false, drag = false;
+    try { speed = Number(localStorage.getItem('deckMouse') || 1); } catch (e) {}
+    if (!SPEEDS[speed]) speed = 1;
+
+    // Yazı uzunsa istek küçük parçalara bölünür.
+    function flush() {
+      if (busy || !queue.length) return;
+      var n = 0, room = 400;
+      while (n < queue.length && n < 40 && (n === 0 || room > 0)) { room -= queue[n][0] === 't' ? queue[n][1].length + 10 : 10; if (n && room < 0) break; n++; }
+      busy = true;
+      P.call('POST', '/api/fare', { e: queue.splice(0, n) }, function (status, d) {
+        busy = false;
+        if (status !== 200) {
+          queue = []; field.value = typed = '';
+          if (status === 401) return P.showPair();
+          if (Date.now() - told > 4000) { told = Date.now(); P.note(d.error || 'Bilgisayara ulaşılamıyor.'); }
+          return;
+        }
+        flush();
+      });
+    }
+    function add(e) {
+      if (e[0] === 'c' || e[0] === 'd') field.value = typed = ''; // imleç başka yere gitti, eski yazı düzeltilemez
+      var last = queue[queue.length - 1];
+      if (last && last[0] === e[0] && (e[0] === 'm' || e[0] === 'w')) { last[1] = clamp(last[1] + e[1], -5000, 5000); last[2] = clamp(last[2] + e[2], -5000, 5000); }
+      else queue.push(e);
+      flush();
+    }
+    // Küsurat saklanır: yavaş hareket kaybolmaz.
+    function step(kind, dx, dy, i) {
+      rest[i] += dx; rest[i + 1] += dy;
+      var a = Math.round(rest[i]), b = Math.round(rest[i + 1]);
+      if (!a && !b) return;
+      rest[i] -= a; rest[i + 1] -= b;
+      add([kind, a, b]);
+    }
+    // Bir tuş basılıyken bilgisayara haber verilir; haber kesilirse bilgisayar tuşu kendisi bırakır.
+    function hold(i, on) {
+      if (held[i] === on) return;
+      held[i] = on;
+      add([on ? 'd' : 'u', i]);
+      if (!beat) beat = setInterval(function () {
+        if (!document.body.contains(box) || document.hidden) letGo();
+        if (!held[0] && !held[1]) { clearInterval(beat); beat = null; } else if (!busy) { queue.push(['m', 0, 0]); flush(); }
+      }, 400);
+    }
+    function letGo() { mode = ''; drag = false; [sol, sag].forEach(function (b) { b.className = ''; }); hold(0, false); hold(1, false); }
+
+    function middle(t) { var a = t[0], b = t[1] || a; return [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]; }
+    function from(t) { var p = middle(t); x = p[0]; y = p[1]; seen = Date.now(); }
+    function start(e) {
+      e.preventDefault();
+      var t = e.targetTouches, a = document.activeElement;
+      if (a && a.blur && a !== document.body && a !== field) a.blur(); // yazarken klavye kapanmasın
+      if (t.length === 1) { mode = 'one'; most = 1; moved = false; began = Date.now(); rest = [0, 0, 0, 0]; again = began - lastTap < TAP; }
+      else { mode = t.length === 2 ? 'two' : ''; most = Math.max(most, t.length); }
+      from(t);
+      pad.className = 'pad on';
+    }
+    function move(e) {
+      e.preventDefault();
+      var t = e.targetTouches, now = Date.now();
+      if (!mode || t.length !== (mode === 'one' ? 1 : 2)) return;
+      var p = middle(t), dx = p[0] - x, dy = p[1] - y, far = Math.sqrt(dx * dx + dy * dy);
+      if (!moved) {
+        if (far < SLOP) return;
+        moved = true; from(t);
+        if (again && mode === 'one') { drag = true; hold(0, true); }
+        return;
+      }
+      if (mode === 'one') {
+        // Hızlı çekince daha uzağa gider, yavaşta ince ayar yapılır.
+        var gain = SPEEDS[speed][1] * clamp(.7 + far / Math.max(8, now - seen) * .9, .7, 3);
+        step('m', dx * gain, dy * gain, 0);
+      } else step('w', -dx * 2.5, dy * 2.5, 2); // içerik parmağı izler
+      x = p[0]; y = p[1]; seen = now;
+    }
+    function end(e) {
+      e.preventDefault();
+      if (e.targetTouches.length) { mode = ''; return; } // kalan parmak imleci sıçratmasın
+      var quick = e.type === 'touchend' && !moved && Date.now() - began < TAP;
+      pad.className = 'pad'; mode = ''; lastTap = 0;
+      if (drag) { drag = false; if (!/on/.test(sol.className)) hold(0, false); }
+      else if (quick && most === 1 && !held[0]) { add(['c', 0]); lastTap = Date.now(); }
+      else if (quick && most === 2 && !held[1]) add(['c', 1]);
+    }
+    // Klavye alanı: kutudaki değişiklik bilgisayarda da yapılır. Otomatik düzeltme ve dikte de böylece doğru gider.
+    var field = el('input'), typed = '', extra = el('div', 'extra'), typing = false, wide = 0, tall = 0;
+    function press(name) {
+      if (name === 'Backspace' && typed) {
+        field.value = typed.replace(/[\ud800-\udbff][\udc00-\udfff]$|[\s\S]$/, '');
+        return sync();
+      }
+      if (name !== 'Backspace') field.value = typed = '';
+      add(['k', name, 1]);
+    }
+    function sync() {
+      var v = field.value.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' '), i = 0, gone, part;
+      while (i < v.length && i < typed.length && v.charAt(i) === typed.charAt(i)) i++;
+      if (i && /[\ud800-\udbff]/.test(v.charAt(i - 1))) i--; // iki parçalı emoji bölünmesin
+      gone = typed.slice(i).replace(/[\ud800-\udbff][\udc00-\udfff]/g, '-').length;
+      typed = v; v = v.slice(i);
+      for (; gone > 0; gone -= 100) add(['k', 'Backspace', Math.min(gone, 100)]);
+      while (v) {
+        part = v.slice(0, 100);
+        if (v.length > 100 && /[\ud800-\udbff]$/.test(part)) part = part.slice(0, -1);
+        add(['t', part]); v = v.slice(part.length);
+      }
+    }
+    field.type = 'text'; field.placeholder = 'Yaz, bilgisayarda çıksın'; field.setAttribute('aria-label', 'Bilgisayara yaz'); field.maxLength = 1000;
+    [['autocomplete', 'off'], ['autocorrect', 'off'], ['autocapitalize', 'none'], ['spellcheck', 'false'], ['enterkeyhint', 'enter']].forEach(function (a) { field.setAttribute(a[0], a[1]); });
+    field.addEventListener('input', sync, false);
+    field.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+      var name = { 9: 'Tab', 13: 'Enter', 27: 'Esc', 38: 'Up', 40: 'Down' }[e.keyCode] || (e.keyCode === 8 && !field.value ? 'Backspace' : '');
+      if (name) { e.preventDefault(); e.stopPropagation(); press(name); }
+    }, false);
+    own(field);
+    [['Esc', 'Esc'], ['Tab', 'Tab'], ['Left', '←'], ['Up', '↑'], ['Down', '↓'], ['Right', '→'], ['Backspace', '⌫'], ['Enter', '↵']].forEach(function (k) {
+      var s = el('span', 'act'), b = el('button', '', k[1]), wait = null;
+      function stop() { clearTimeout(wait); b.className = ''; }
+      function go(ms) { press(k[0]); if (!/Esc|Tab|Enter/.test(k[0])) wait = setTimeout(function () { if (document.body.contains(b) && !document.hidden) go(70); else stop(); }, ms); }
+      b.setAttribute('aria-label', { Left: 'Sol ok', Right: 'Sağ ok', Up: 'Yukarı ok', Down: 'Aşağı ok', Backspace: 'Sil' }[k[0]] || k[0]);
+      b.addEventListener('touchstart', function (e) { e.preventDefault(); stop(); b.className = 'on'; go(450); }, false);
+      b.addEventListener('touchend', function (e) { e.preventDefault(); stop(); }, false);
+      b.addEventListener('touchcancel', stop, false);
+      own(b); s.style.width = '12.5%'; s.appendChild(b); extra.appendChild(s);
+    });
+    function board(on) {
+      typing = on; field.hidden = extra.hidden = !on;
+      field.value = typed = '';
+      keys.className = on ? 'lit' : ''; keys.setAttribute('aria-pressed', String(on));
+      if (wide) arrange();
+      if (on) field.focus(); else field.blur();
+    }
+
+    function key(i, name) {
+      var s = el('span', 'act'), b = el('button', '', name);
+      b.addEventListener('touchstart', function (e) { e.preventDefault(); b.className = 'on'; hold(i, true); }, false);
+      ['touchend', 'touchcancel'].forEach(function (n) { b.addEventListener(n, function (e) { e.preventDefault(); if (e.targetTouches.length) return; b.className = ''; hold(i, false); }, false); });
+      own(b); s.style.width = '40%'; s.appendChild(b); bar.appendChild(s);
+      return b;
+    }
+    var sol = key(0, 'Sol tık'), middleKey = el('span', 'act'), keys = el('button');
+    keys.innerHTML = draw(P.icons.keyboard); keys.setAttribute('aria-label', 'Klavye');
+    keys.addEventListener('click', function () { board(!typing); }, false);
+    middleKey.style.width = '20%'; middleKey.appendChild(keys); bar.appendChild(middleKey);
+    var sag = key(1, 'Sağ tık');
+    function paint() { put(pace, 'Hız: ' + SPEEDS[speed][0]); }
+    pace.addEventListener('click', function () { speed = (speed + 1) % 3; try { localStorage.setItem('deckMouse', speed); } catch (e) {} paint(); }, false);
+    head.insertBefore(pace, head.firstChild);
+    ('ontouchstart' in window ? ['Dokun: tıkla', 'İki parmak dokun: sağ tık', 'İki parmak sürükle: kaydır', 'Çift dokun, bırakmadan sürükle: taşı'] : ['Bu alan telefon ve tabletin dokunmatik ekranında çalışır']).forEach(function (t) { hint.appendChild(el('div', '', t)); });
+    pad.setAttribute('aria-label', 'Dokunmatik yüzey'); pad.setAttribute('role', 'application');
+    pad.appendChild(hint);
+    pad.addEventListener('touchstart', start, false);
+    pad.addEventListener('touchmove', move, false);
+    ['touchend', 'touchcancel'].forEach(function (n) { pad.addEventListener(n, end, false); });
+    own(pad);
+    [head, field, extra, pad, bar].forEach(function (e) { box.appendChild(e); });
+    paint(); board(false);
+    // Klavye ekranın altını kapattığı için yazı alanı üsttedir.
+    function arrange() {
+      var w = wide, h = tall, low = h < 230, high = h - (low ? 80 : 126) - (typing ? 110 : 0);
+      box.className = 'widget w-fare' + (low ? ' low' : '');
+      pad.hidden = typing && high < 40;
+      pad.style.height = Math.max(40, high) + 'px';
+      hint.hidden = high < 130 || w < 200;
+      hint.style.paddingTop = Math.max(0, Math.round((high - 104) / 2)) + 'px';
+    }
+    return { fit: function (w, h) { wide = w; tall = h; arrange(); } };
   };
 
   // Yalnızca masaüstünde: telefonlar bu listeye ulaşamaz.

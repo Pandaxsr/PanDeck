@@ -1,18 +1,18 @@
 //! Tek dokunuşla sırayla yapılan işler. Aynı anda yalnızca biri çalışır; tuşa yeniden basılınca durur.
 use crate::config::{kind_of, text, Action, Step};
-use crate::{apps, front, keys, mic, mixer, obs, output, share, Lock};
+use crate::{apps, front, keys, layout, mic, mixer, obs, output, share, Lock};
 use serde_json::{json, Map, Value};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const MAX: usize = 12;
 /// Bir adımda yapılabilecekler. Güç işlemleri onay istediği için yoktur.
-pub const KINDS: [&str; 9] = ["keys", "open", "app", "obs", "output", "mic", "mute", "share", "wait"];
+pub const KINDS: [&str; 10] = ["keys", "open", "app", "obs", "output", "mic", "mute", "share", "layout", "wait"];
 /// Az önce açılan programın hazır olması en çok bu kadar beklenir.
 const PATIENCE: Duration = Duration::from_secs(25);
 const STOPPED: &str = "durduruldu";
 
-struct Run { key: String, label: String, number: u64, at: usize, total: usize, stop: bool, end: Option<(Instant, Option<String>)> }
+struct Run { key: String, label: String, number: u64, at: usize, total: usize, alone: bool, stop: bool, end: Option<(Instant, Option<String>)> }
 static RUN: Mutex<Option<Run>> = Mutex::new(None);
 
 pub fn wait(value: &str) -> Option<Duration> {
@@ -67,6 +67,7 @@ fn one(step: &Step, opened: &mut bool, paused: &dyn Fn() -> bool) -> Result<(), 
         Action::Open(t) => { *opened = true; apps::open(t) }
         Action::Keys(k) => { ready(*opened, paused, || front::reachable(text(source, "option")))?; keys::send(k) }
         Action::Obs => { ready(*opened && obs::enabled(), paused, obs::ready)?; obs::press(source, to(source)).map(|_| ()) }
+        Action::Layout(l) => { *opened = true; layout::apply(l, &|| go_on(paused)) }
         Action::Output(o) => output::press(o),
         Action::Mic => mic::press(to(source)),
         Action::Mute(p) => mixer::press(p, to(source)),
@@ -80,7 +81,7 @@ fn all(steps: &[Step], paused: &dyn Fn() -> bool) -> Result<(), String> {
     for (i, step) in steps.iter().enumerate() {
         change(|r| r.at = i + 1);
         go_on(paused)?;
-        one(step, &mut opened, paused).map_err(|e| if e == STOPPED { e } else { format!("{}. adım: {e}", i + 1) })?;
+        one(step, &mut opened, paused).map_err(|e| if e == STOPPED || steps.len() == 1 && matches!(step.action, Action::Layout(_)) { e } else { format!("{}. adım: {e}", i + 1) })?;
         if i + 1 < steps.len() { sleep(Duration::from_millis(150), paused)?; } // programlar öne geçmeye yetişsin
     }
     Ok(())
@@ -98,7 +99,8 @@ pub fn press(key: &str, label: &str, steps: Vec<Step>, paused: impl Fn() -> bool
             return Ok(0);
         }
     }
-    *run = Some(Run { key: key.into(), label: label.into(), number, at: 1, total: steps.len(), stop: false, end: None });
+    let alone = matches!(&steps[..], [Step { action: Action::Layout(_), .. }]); // tuşun kendisi bir düzen; adım sayısı anlamsız
+    *run = Some(Run { key: key.into(), label: label.into(), number, at: 1, total: steps.len(), alone, stop: false, end: None });
     drop(run);
     let label = label.to_string();
     std::thread::spawn(move || {
@@ -115,7 +117,7 @@ pub fn states() -> Map<String, Value> {
     let mut out = Map::new();
     if let Some(r) = RUN.held().as_ref() {
         match &r.end {
-            None => { out.insert(r.key.clone(), json!({ "state": "active", "label": format!("{} / {}", r.at, r.total), "run": r.number })); }
+            None => { out.insert(r.key.clone(), json!({ "state": "active", "label": if r.alone { "Diziliyor".into() } else { format!("{} / {}", r.at, r.total) }, "run": r.number })); }
             Some((when, error)) if when.elapsed() < Duration::from_secs(15) => { out.insert(r.key.clone(), json!({ "state": "", "run": r.number, "ended": true, "error": error })); }
             _ => {}
         }
