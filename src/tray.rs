@@ -186,7 +186,7 @@ unsafe fn menu(hwnd: HWND) {
         FOLDER => { let _ = apps::open(&t.dir.to_string_lossy()); }
         FORGET => {
             let sure = MessageBoxW(Some(hwnd), w!("Bütün cihazların eşleşmesi silinsin mi? Yeniden bağlanmak için kod girmeleri gerekir."), w!("PanDeck"), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2);
-            if sure == IDYES { t.state.pairing.held().forget_all(); }
+            if sure == IDYES { t.state.pairing.held().forget_all(); crate::outbox::clear(); }
         }
         QUIT => { let _ = DestroyWindow(hwnd); }
         n => desk_command(n),

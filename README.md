@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/gorsel/kapak.jpg" alt="PanDeck: iPad'de ana sayfa, telefonda yayın sayfası" width="100%"></p>
+<p align="center"><img src="docs/gorsel/kapak.jpg" alt="PanDeck: tablette ana sayfa, telefonda yayın sayfası" width="100%"></p>
 
 <h1 align="center">PanDeck</h1>
 
-<p align="center">iPad, iPhone veya başka bir telefonu Windows bilgisayarın için tuş paneline çevirir.<br>Tek dosya, hesap yok, bulut yok.</p>
+<p align="center">Çekmecede duran tabletini ya da cebindeki telefonu Windows bilgisayarının tuş paneline çevirir.<br>Tek dosya. Hesap yok, bulut yok.</p>
 
 <p align="center">
   <a href="https://github.com/Pandaxsr/PanDeck/releases/latest"><img src="https://img.shields.io/github/v/release/Pandaxsr/PanDeck?label=s%C3%BCr%C3%BCm&color=ffb45e" alt="Son sürüm"></a>
@@ -21,28 +21,23 @@
 
 ---
 
-Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan bağlanır. Cihaza uygulama kurulmaz. Bir tuşa dokunursun, iş bilgisayarda yapılır.
+Bilgisayarda `PanDeck.exe` çalışır, telefonun veya tabletin ona tarayıcıdan bağlanır. Cihaza uygulama kurmazsın. Tuşa dokunursun, iş bilgisayarda yapılır: program açılır, OBS sahnesi değişir, müzik durur, pencereler yerine dizilir.
 
 ## Neler yapar
 
-| Özellik | Ne yapar |
+| | |
 |---|---|
-| **Uygulama ve kısayol** | Program, klasör ve web sitesi açar; açık programa kısayol gönderir |
-| **OBS** | Sahne değiştirir; kaydı, yayını, kaynakları ve mikrofonu yönetir |
-| **Ekran düzeni** | Tek tuşla pencereleri kendi ekranına ve yerine dizer, kapalı programı açar |
-| **Ses** | Genel sesi ve her programın sesini ayrı ayarlar, hoparlör ile kulaklık arasında geçer |
-| **Müzik** | Çalan şarkıyı kapağıyla gösterir, duraklatır ve değiştirir |
-| **Bilgisayar durumu** | Sıcaklık, kullanım, bellek, disk ve ağı gösterir; ısınınca uyarır |
-| **Widget'lar** | Saat, hava, takvim, yapılacaklar, odak sayacı ve grafikler |
-| **Masaüstü widget'ları** | Aynı kutuları bilgisayarın masaüstüne de koyar; pano geçmişi, geri sayım ve son dosyalar eklenir |
-| **Micup kanalları** | Ses kanallarını ve içindekileri gösterir, dokununca kanala girer |
-| **Dokunmatik fare** | Tableti veya telefonu dokunmatik yüzey yapar: imleç, tıklama, kaydırma ve klavye |
-| **Bilgisayara gönder** | Telefondaki fotoğraf, video ve dosyaları bilgisayara yollar; yazıyı panoya koyar, bağlantıyı açar |
-| **Telefona gönder** | Bilgisayardaki yazı, bağlantı ve dosyayı telefona veya tablete yollar |
-| **Bekleme ekranı** | Dokunulmayınca büyük saat, hava ve çalan şarkıyı gösterir |
-| **Sıralı işler** | Tek dokunuşla art arda en çok 12 iş yapar |
-| **Uzun basma** | Bir tuşa ikinci iş koyar: dokununca biri, basılı tutunca diğeri |
-| **Otomatik geçiş** | Bilgisayarda öne gelen programın sayfasını kendiliğinden açar |
+| **Programlar ve kısayollar** | Program, klasör ve site açar, açık programa kısayol gönderir |
+| **OBS** | Sahneleri değiştirir; kaydı, yayını, kaynakları ve mikrofonu yönetir |
+| **Ses ve müzik** | Her programın sesini ayrı ayarlar, hoparlör ile kulaklık arasında geçer, çalan şarkıyı gösterir |
+| **Ekran düzeni** | Tek tuşla pencereleri kendi ekranına ve yerine dizer |
+| **Dokunmatik fare ve klavye** | Koltuktan kalkmadan imleci oynatır, tıklar, yazı yazarsın |
+| **Dosya gönderme** | Fotoğraf, dosya ve yazıyı iki yöne de kablosuz yollar |
+| **Bilgisayar durumu** | Sıcaklık, kullanım ve belleği gösterir, bilgisayar ısınınca uyarır |
+| **Widget'lar** | Saat, hava, takvim, yapılacaklar, not ve odak sayacı; istersen bilgisayarın masaüstünde de |
+| **Micup** | Ses kanallarını ve içindekileri gösterir, dokununca kanala girer |
+
+Bir tuş art arda 12 işe kadar yapabilir, basılı tutunca başka bir iş görebilir. Panel, bilgisayarda öne gelen programın sayfasını kendiliğinden de açabilir.
 
 ## Kurulum
 
@@ -50,13 +45,13 @@ Bilgisayarda `PanDeck.exe` çalışır, telefon veya tablet ona tarayıcıdan ba
 
 > Windows "bilgisayarınızı korudu" derse **Ek bilgi > Yine de çalıştır** seç. PanDeck ücretli bir Windows imzası taşımadığı için bu uyarı çıkabilir; istersen programı [kaynaktan derleyebilirsin](#derleme). Güvenlik duvarı sorarsa yalnızca **özel ağlara** izin ver.
 
-**2. Cihazını bağla.** Telefon veya tablet bilgisayarla aynı ağda olsun. Bilgisayarda açılan sayfadaki karekodu okut ve altı haneli kodu gir.
+**2. Cihazını bağla.** Telefon veya tablet bilgisayarla aynı ağda olsun. Bilgisayarda açılan sayfadaki karekodu okut, altı haneli kodu gir.
 
 <p align="center"><img src="docs/gorsel/kod.jpg" alt="Bilgisayarda açılan bağlantı sayfası: karekod ve altı haneli kod" width="720"></p>
 
-**3. Tam ekran yap.** iPhone ve iPad'de Safari'de **Paylaş > Ana Ekrana Ekle** de, paneli oradan aç. Adres çubuğu kaybolur.
+**3. Tam ekran yap.** iPhone ve iPad'de Safari'den **Paylaş > Ana Ekrana Ekle** de ve paneli oradan aç. Adres çubuğu kaybolur.
 
-Sayfayı yeniden açmak için saatin yanındaki PanDeck simgesine tıkla. Bilgisayar açılınca PanDeck'in de açılması için simgeye sağ tıklayıp **Windows ile başlat**'ı işaretle.
+Kod sayfası sonra yine gerekirse saatin yanındaki PanDeck simgesine tıkla. Aynı simgeye sağ tıklayıp **Windows ile başlat**'ı işaretlersen PanDeck bilgisayarla birlikte açılır.
 
 ## Kullanım
 
@@ -64,17 +59,17 @@ Sayfayı yeniden açmak için saatin yanındaki PanDeck simgesine tıkla. Bilgis
 
 <p align="center"><img src="docs/gorsel/yayin.jpg" alt="Yayın sayfası: sahneler, kayıt süresi, mikrofon ve kamera tuşları" width="860"></p>
 
-Sola veya sağa kaydır ya da alttaki sekmelere dokun. Tuşlar o anki durumu gösterir: açık sahne yeşil, süren kayıt kırmızıdır ve süresi yazar.
+Tuşlar sayfalara ayrılır. Sayfa değiştirmek için ekranı yana kaydır ya da alttan sayfanın adını seç. Tuşlar bilgisayardaki durumu da gösterir: açık sahne ve açık mikrofon renklenir, kayıt sürerken tuş kırmızıya döner ve süreyi yazar.
 
-- **Otomatik geçiş:** Düzenle > **Sayfa ayarı > Bu program öne gelince aç** ile sayfayı bir programa bağla.
-- **Sabitleme:** Alttaki **Sabitle**, cihazı o sayfada tutar.
-- **Hazır sayfalar:** Müzik, Yayın, Premiere, Photoshop, Discord, Teams, Zoom, Spotify, Tarayıcı, VS Code, Blender, Unity ve Micup.
+- **Kendiliğinden geçsin:** **Düzenle > Sayfa ayarı > Bu program öne gelince aç** ile sayfayı bir programa bağla.
+- **Yerinde kalsın:** Alttaki **Sabitle**, cihazı o sayfada tutar.
+- **Sıfırdan başlama:** Müzik, Yayın, Premiere, Photoshop, Discord, Teams, Zoom, Spotify, Tarayıcı, VS Code, Blender, Unity, Micup ve başka programların sayfaları hazır gelir.
 
 ### Tuş ekleme ve düzenleme
 
 <p align="center"><img src="docs/gorsel/duzenle.jpg" alt="Düzenleme ekranı: taşınabilen ve boyutu değişen tuşlar" width="860"></p>
 
-Sağ alttaki **Düzenle**'ye dokun. Bilgisayarda yapmak istersen saatin yanındaki simgeye sağ tıklayıp **Tuşları düzenle** de; kod sormaz, değişiklik bütün cihazlara gelir.
+Sağ alttaki **Düzenle**'ye dokun. Bilgisayardan yapmak daha rahatsa saatin yanındaki simgeye sağ tıklayıp **Tuşları düzenle** de.
 
 | Yapmak istediğin | Nasıl |
 |---|---|
@@ -83,17 +78,44 @@ Sağ alttaki **Düzenle**'ye dokun. Bilgisayarda yapmak istersen saatin yanında
 | Yerini değiştirmek | Sürükle |
 | Boyutunu değiştirmek | Sağ alt köşesinden çek |
 | Yeni sayfa açmak | **+ Sayfa** |
-| Uygulamaların tuşlarını toplu eklemek | **+ Ekle > Uygulama kur** |
+| Bir uygulamanın tuşlarını toplu eklemek | **+ Ekle > Uygulama kur** |
 
-Her değişiklik hemen kaydedilir ve bütün cihazlarda görünür. Klasör açma ve sıralı işler gibi bazı ayarlar [ayar dosyasından](docs/ayarlar.md) yapılır.
+Değişiklikler hemen kaydedilir ve bütün cihazlarda görünür. Klasör açmak veya elle kısayol yazmak gibi birkaç iş [ayar dosyasından](docs/ayarlar.md) yapılır.
+
+### Telefonda
+
+<p align="center"><img src="docs/gorsel/telefon.jpg" alt="Telefonda ana sayfa, yayın sayfası ve ses ekranı" width="860"></p>
+
+Aynı tuşlar telefon ekranına göre yeniden dizilir. Birden çok cihaz aynı anda bağlanabilir; tablet yayın sayfasında dururken telefon başka bir sayfada kalabilir.
+
+### Ses ve müzik
+
+<p align="center"><img src="docs/gorsel/ses.jpg" alt="Ses mikseri: görüşme tuşlarının yanında her program için dikey ses çubuğu" width="860"></p>
+
+Alttaki **Sesler**, o sırada ses açmış her program için bir çubuk gösterir. Oyunun sesini kısıp arkadaşının sesini açabilir ya da tek bir programı susturabilirsin. Çubukları **Ses** widget'ı ile sayfana da koyabilirsin; yukarıdaki görüntü hazır **Micup** sayfasıdır.
+
+Şarkı kontrolleri Spotify'da, tarayıcılarda ve Windows medya denetimlerini kullanan oynatıcılarda çalışır.
+
+### OBS'i bağlama
+
+1. OBS'te **Araçlar > WebSocket Sunucu Ayarları**'nı aç.
+2. **WebSocket sunucusunu etkinleştir**'i işaretle ve kaydet.
+
+Parolayı yazman gerekmez, PanDeck onu bilgisayardaki OBS ayarından okur. Son anları kaydetme tuşu için OBS'te **Ayarlar > Çıkış** bölümünden Tekrar Oynatma Arabelleği de açık olmalı.
 
 ### Ekran düzeni
 
-Pencerelerini bilgisayarda istediğin gibi diz. Sonra **Düzenle > + Ekle > Yeni tuş > Ekran düzeni** seç ve **Şu anki dizilişi al**'a dokun. Tuşa basınca açık pencereler yerine gider, kapalı programlar açılıp yerleşir. Her programın ekranını ve yerini listeden değiştirebilir, **Şimdi dene** ile kaydetmeden sınayabilirsin. Yönetici olarak açılmış pencereleri Windows taşıtmaz.
+<p align="center"><img src="docs/gorsel/dizilis.jpg" alt="Ekran düzeni tuşu: iki ekrandaki dört pencerenin yeri" width="560"></p>
 
-### Dokunmatik fare
+Pencerelerini bilgisayarda sevdiğin gibi diz, sonra **Düzenle > + Ekle > Yeni tuş > Ekran düzeni** seçip **Şu anki dizilişi al**'a dokun. Artık tek tuşla hepsi yerine gider, kapalı programlar da açılıp yerleşir. Kaydetmeden önce **Şimdi dene** ile sınayabilirsin.
 
-**Düzenle**'den **Fare** hazır sayfasını ekle ya da **Dokunmatik fare** widget'ını istediğin sayfaya koy.
+Yönetici olarak açılmış pencereleri Windows taşıtmaz.
+
+### Dokunmatik fare ve klavye
+
+<p align="center"><img src="docs/gorsel/fare.jpg" alt="Telefonda dokunmatik fare ve bilgisayara gönderme sayfaları" width="860"></p>
+
+Hazır **Fare** sayfasını ekle ya da **Dokunmatik fare** widget'ını istediğin sayfaya koy.
 
 | Hareket | Ne yapar |
 |---|---|
@@ -103,54 +125,42 @@ Pencerelerini bilgisayarda istediğin gibi diz. Sonra **Düzenle > + Ekle > Yeni
 | İki parmağı sürükle | Sayfayı kaydırır |
 | Çift dokunup bırakmadan sürükle | Tutup taşır, yazı seçer |
 
-Alttaki klavye simgesi yazı alanını açar: telefonda yazdığın her harf bilgisayarda, imlecin olduğu yerde çıkar. Yazılanlar kaydedilmez; ama bağlantı şifreli olmadığı için güvenmediğin bir ağda parola yazma.
+Alttaki klavye simgesi yazı alanını açar; telefonda yazdığın, bilgisayarda imlecin olduğu yerde çıkar. Yazdıkların kaydedilmez, ama bağlantı şifreli olmadığı için güvenmediğin bir ağda parola yazma. Yönetici olarak açılmış pencerelerde Windows tıklamayı engeller.
 
-**Sol tık** ve **Sağ tık** düğmeleri basılı tutulabilir. Hızı her cihaz kendisi için saklar. Bağlantı koparsa basılı kalan tuş kendiliğinden bırakılır. Yönetici olarak açılmış pencerelerde Windows tıklamayı engeller.
+### Dosya ve yazı gönderme
 
-### Fotoğraf ve dosya gönderme
+<p align="center"><img src="docs/gorsel/gonder.jpg" alt="Bilgisayarda Telefona gönder sayfası, telefonda gelenler listesi" width="860"></p>
 
-**Bilgisayara gönder** widget'ında **Fotoğraf** veya **Dosya**'ya dokunup seç; birden çok dosya seçebilirsin. Gelenler bilgisayarda **İndirilenler > PanDeck** klasörüne konur, **Klasörü aç** bu klasörü bilgisayarda açar. Aynı adlı dosyanın üstüne yazılmaz. Bağlantı kısa süre koparsa gönderme kaldığı yerden sürer; bu sırada panel sayfası açık kalmalı. Bir dosya en çok 8 GB olabilir. Program çalıştıran türler (`.exe`, `.bat`, `.lnk` gibi) güvenlik nedeniyle alınmaz.
+**Telefondan bilgisayara:** **Bilgisayara gönder** widget'ında **Fotoğraf** veya **Dosya**'ya dokun. Seçtiklerin **İndirilenler > PanDeck** klasörüne iner. Aynı yerden yazıyı bilgisayarın panosuna koyabilir, bağlantıyı açabilirsin. Gönderme bitene kadar panel açık kalsın; bağlantı kısa süre koparsa kaldığı yerden sürer.
 
-### Bilgisayardan telefona gönderme
+**Bilgisayardan telefona:** Saatin yanındaki simgeye sağ tıklayıp **Telefona gönder** de. Cihazı seç, yazını yaz ya da dosyaları sürükle; ekran görüntüsünü **Ctrl+V** ile yapıştırabilirsin. Telefonda panel açıksa üstte haber çıkar. Öncekiler **Gelenler** düğmesindedir.
 
-Saatin yanındaki simgeye sağ tıklayıp **Telefona gönder**'i seç. Açılan sayfada cihazı seç, yazını yaz ya da dosyaları sürükle; ekran görüntüsünü **Ctrl+V** ile yapıştırabilirsin. Panel telefonda açıksa üstte haber çıkar, **Aç**'a dokun. Eski gelenler **Bilgisayara gönder** widget'ındaki **Gelenler** düğmesindedir.
+| | Bir dosya en çok | Ne kadar durur |
+|---|---|---|
+| Bilgisayara | 8 GB | Sen silene kadar |
+| Telefona | 2 GB | Bir gün ya da PanDeck kapanana kadar |
 
-Bir dosya en çok 2 GB olabilir. Gönderilenler bir gün sonra veya PanDeck kapanınca silinir.
-
-### Ses ve müzik
-
-<p align="center"><img src="docs/gorsel/ses.jpg" alt="Ses ekranı: çalan şarkı ve her program için ses çubuğu" width="860"></p>
-
-Alttaki **Sesler** ses ekranını açar. O sırada ses açmış her programın kendi çubuğu vardır; yandaki simge yalnızca o programı susturur. Şarkı kontrolleri Spotify'da, tarayıcılarda ve Windows medya denetimlerini kullanan oynatıcılarda çalışır.
+Program çalıştıran türler (`.exe`, `.bat`, `.lnk` gibi) güvenlik nedeniyle bilgisayara alınmaz.
 
 ### Bilgisayar durumu
 
 <p align="center"><img src="docs/gorsel/pc.jpg" alt="Bilgisayar ekranı: sıcaklık, kullanım ve bellek grafikleri" width="860"></p>
 
-Alttaki **Durum** bu ekranı açar. İşlemci veya ekran kartı seçtiğin sınırda 10 saniye kalırsa açık olan her panelde uyarı çıkar. İşlemci sıcaklığı her bilgisayarda okunamaz; ekran kartı sıcaklığı yalnızca NVIDIA kartlarda görünür.
-
-### Telefonda
-
-<p align="center"><img src="docs/gorsel/telefon.jpg" alt="Telefonda ana sayfa, yayın sayfası ve ses ekranı" width="860"></p>
-
-Tuşlar ekrana göre kendiliğinden dizilir. Aynı anda birden çok cihaz bağlanabilir ve her biri farklı bir sayfada durabilir.
+Alttaki **Durum** bu ekranı açar. İşlemci veya ekran kartı, seçtiğin sıcaklıkta 10 saniye kalırsa açık olan her panelde uyarı çıkar. İşlemci sıcaklığı her bilgisayarda okunamaz; ekran kartı sıcaklığı yalnızca NVIDIA kartlarda görünür.
 
 ### Bilgisayarın masaüstünde
 
-Saatin yanındaki simgeye sağ tıkla, **Masaüstü widget'ları > Yerleştir ve boyutlandır** seç. Kutuları sürükle, köşesinden boyutlandır ve **Bitti**'ye bas. Pencerelerin arkasında dururlar; **Ctrl+Alt+W** hepsini öne getirir. Aynı menüden tek tek kapatılırlar. Ayrıntılar [ayar dosyası kılavuzunda](docs/ayarlar.md#bilgisayarın-masaüstünde).
+<p align="center"><img src="docs/gorsel/masaustu.jpg" alt="Masaüstündeki widget'lar: saat, hava, şarkı, yapılacaklar, not, geri sayım ve ses" width="860"></p>
+
+Aynı widget'lar bilgisayarın masaüstünde de durabilir; pano geçmişi, geri sayım, son dosyalar ve hızlı başlat yalnızca buradadır. Saatin yanındaki simgeye sağ tıkla, **Masaüstü widget'ları > Yerleştir ve boyutlandır** seç, kutuları yerleştirip **Bitti**'ye bas.
+
+Pencerelerin arkasında dururlar, **Ctrl+Alt+W** hepsini öne getirir. İstemediğini aynı menüden kapatırsın. [Ayrıntılar](docs/ayarlar.md#bilgisayarın-masaüstünde)
 
 ### Temalar
 
-<p align="center"><img src="docs/gorsel/temalar.jpg" alt="Dokuz temanın örnekleri" width="860"></p>
+<p align="center"><img src="docs/gorsel/temalar.jpg" alt="On üç temanın örnekleri" width="860"></p>
 
-**Düzenle > Görünüm**'de on üç tema, sekiz vurgu rengi, üç tuş biçimi ve üç köşe biçimi var. Seçimin bütün cihazlarda geçerli olur. Hazır **Micup** sayfasının tuş sırasını değiştirmediysen görüşme tuşları ve dikey ses mikseri yan yana dizilir; telefonda iki sekmeye ayrılır.
-
-### OBS'i bağlama
-
-1. OBS'te **Araçlar > WebSocket Sunucu Ayarları**'nı aç.
-2. **WebSocket sunucusunu etkinleştir**'i işaretle ve kaydet.
-
-Parolayı yazman gerekmez; PanDeck onu bilgisayardaki OBS ayarından okur. Son anları kaydetme tuşu için OBS'te **Ayarlar > Çıkış** bölümünden Tekrar Oynatma Arabelleği de açık olmalı.
+**Düzenle > Görünüm**'de on üç tema, sekiz vurgu rengi, üç tuş biçimi ve üç köşe biçimi var. Seçimin bütün cihazlarda geçerli olur. Paneli bir süre kullanmayınca saati, havayı ve çalan şarkıyı gösteren bekleme ekranını da buradan ayarlarsın.
 
 ### Cihazlar ve yedek
 
@@ -163,7 +173,7 @@ Saatin yanındaki simgeye sağ tıkla, **Cihazlar ve yedek**'i seç. Bu sayfa ya
 
 ### Güncelleme
 
-PanDeck açılışta ve günde bir kez yeni sürüm var mı diye bakar, varsa saatin yanında haber verir. **Güncelle**'ye basınca indirir, kurar ve yeniden açılır; basmadan hiçbir şey indirilmez. Ayarların kalır. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir.
+PanDeck açılışta ve günde bir kez yeni sürüm var mı diye bakar, varsa saatin yanında haber verir. Sen **Güncelle**'ye basmadan hiçbir şey indirmez. Basınca indirir, kurar ve yeniden açılır; ayarların kalır. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir.
 
 ### Evin dışından kullanma
 
@@ -181,7 +191,7 @@ Bilgisayara ve telefona [Tailscale](https://tailscale.com/download) kur, ikisind
 - **Dosyalar:** Eşleşmiş cihaz yalnızca **İndirilenler > PanDeck** klasörüne dosya koyabilir; bilgisayardaki dosyaları okuyamaz, silemez, üstüne yazamaz. Gelen dosya kendiliğinden açılmaz. Cihaz yalnızca **Telefona gönder** sayfasından ona yolladıklarını indirebilir.
 - **Güncelleme:** Yalnızca yayımlayanın anahtarıyla imzalanmış dosya kurulur; eski bir sürüm yeni gibi gösterilemez.
 
-**İnternete ne gider?** Yeni sürüm denetimi GitHub'a, hava durumu [Open-Meteo](https://open-meteo.com)'ya bağlanır. Open-Meteo'ya yalnızca aradığın şehir adı ve seçtiğin şehrin konumu gider; hava kutusu kullanmazsan ve şehir aramazsan bağlanılmaz. Sürüm denetimini simgenin sağ tık menüsünden kapatabilirsin.
+**İnternete ne gider?** Yeni sürüm denetimi GitHub'a, hava durumu [Open-Meteo](https://open-meteo.com)'ya bağlanır. Open-Meteo'ya yalnızca aradığın şehir adı ve seçtiğin şehrin konumu gider; hava widget'ı kullanmazsan ve şehir aramazsan bağlanılmaz. Sürüm denetimini simgenin sağ tık menüsünden kapatabilirsin.
 
 ## Sorun giderme
 

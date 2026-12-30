@@ -83,7 +83,8 @@ async function load() {
   names = {};
   d.devices.forEach((x, i) => { names[x.id] = x.name || (x.kind || 'Cihaz') + ' ' + (i + 1); });
   $('none').hidden = d.devices.length > 0; $('form').hidden = !d.devices.length;
-  const key = JSON.stringify([d, d.devices.map((x) => x.on)]);
+  // Yalnızca görünen bir şey değişince yeniden çizilir; yoksa basılan düğme parmağın altından kaçar.
+  const key = JSON.stringify([d.devices.map((x) => [x.id, x.name, x.kind, x.on]), d.items.map((i) => [i.n, i.seen, ago(i.ago)])]);
   if (key === shown) return;
   shown = key;
   const to = $('to').value, options = [new Option('Bütün cihazlar', '')].concat(d.devices.map((x) => new Option(names[x.id] + (x.on ? ' · açık' : ''), x.id)));
@@ -116,7 +117,7 @@ async function work() {
       f.id = d.id;
       while (!d.done && !f.stop) { const at = d.at || 0; d = await call('parca?id=' + f.id + '&at=' + at, f.file.slice(at, at + PART)); $('bar').value = f.file.size ? (d.at || f.file.size) / f.file.size : 1; }
       if (d.done) sent++; else await call('giden', { cancel: f.id });
-    } catch (e) { wrong.push(f.file.name + ': ' + e.message); }
+    } catch (e) { wrong.push(f.file.name + ': ' + e.message); if (f.id) call('giden', { cancel: f.id }).catch(() => {}); }
   }
   $('going').hidden = true;
   note([sent ? sent + ' dosya gönderildi. Telefonda panel açıksa hemen görünür.' : '', wrong[0] || ''].filter(Boolean).join(' ') || 'Gönderme durduruldu.', wrong.length > 0);

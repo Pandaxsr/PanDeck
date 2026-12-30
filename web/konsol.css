@@ -51,7 +51,7 @@
 #deck.offline .key[data-audio] .bg { background:#26292e !important; }
 #deck.offline .key[data-audio] .art,#deck.offline .key[data-audio] .label { color:#b1b7c2 !important; }
 #deck.offline .key[data-audio] .bg:before { display:none; }
-#deck[data-split=no] { gap:8px; padding:8px; grid-template-columns:repeat(4,minmax(0,1fr));
+#deck[data-split=no] { gap:8px; padding:8px; padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left)); grid-template-columns:repeat(4,minmax(0,1fr));
   grid-template-rows:44px repeat(2,minmax(88px,1.4fr)) repeat(4,minmax(53px,1fr));
   grid-template-areas:"controls controls audio audio" "mic mic phones phones" "camera camera share share"
   "system system sound sound" "call call effects effects" "prev prev next next" "launch launch leave leave";

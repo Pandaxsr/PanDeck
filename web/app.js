@@ -104,6 +104,7 @@
     document.documentElement.setAttribute('data-corners', l.corners);
     look = l;
   }
+  function pale() { return look.theme === 'popart' || look.theme === 'zen'; } // açık zeminli temalar
   function hsl(c, s, l) { return 'hsl(' + Math.round(c.h) + ',' + Math.round(Math.min(c.s, s)) + '%,' + l + '%)'; }
 
   // Resmin baskın rengi. Resimler aynı adresten geldiği için canvas okunabilir.
@@ -157,7 +158,7 @@
     function tint(c) {
       var solid = look.keys === 'dolu';
       if (!solid) {
-        var light = look.theme === 'popart' || look.theme === 'zen';
+        var light = pale();
         var custom = look.keys === 'renkli' && c !== GRAY;
         bg.style.backgroundColor = '';
         bg.style.color = art.style.color = custom ? hsl(c, b.color ? 68 : 32, light ? 26 : 79) : '';
@@ -263,7 +264,7 @@
   function showPair() {
     if (document.getElementById('masa')) return;
     if (direct && !asked) { token = null; return pairHere(); }
-    token = null; deck = null;
+    token = null; deck = null; warn([]);
     if (window.DeckIdle) window.DeckIdle.close();
     window.DeckWidgets.use([]);
     document.getElementById('ask').hidden = true;
@@ -335,9 +336,11 @@
   }
 
   // Adapt only the stock Micup sequence. Custom order, sizes and columns use place().
+  var pane = 'controls'; // telefonda açık bırakılan bölüm sayfa yenilenince de açık kalır
   function setupConsole(page) {
     deckEl.removeAttribute('data-console');
     deckEl.removeAttribute('data-pane');
+    deckEl.removeAttribute('data-split');
     if (page.columns !== 4 || page.buttons.length !== 13 ||
         !window.CSS || !CSS.supports('display', 'grid')) return;
     var expected = ['mic','headphones','camera','share','mic','volume-up','','leave','ses','phone','music','prev','next'];
@@ -365,11 +368,12 @@
     }
     var controls = heading('controls','Görüşme'), audio = heading('audio','Ses mikseri');
     function selectPane(name) {
+      pane = name;
       deckEl.setAttribute('data-pane', name);
       controls.setAttribute('aria-pressed', name === 'controls');
       audio.setAttribute('aria-pressed', name === 'audio');
     }
-    selectPane('controls');
+    selectPane(pane);
   }
 
   function show(i, from) {
@@ -817,7 +821,7 @@
     idle: function (on) { idle = on; if (!on && deck && !paused) show(at); else if (!on) window.DeckWidgets.use([]); },
     page: function () { return at; }, drawTabs: drawTabs,
     remember: function (i, name) { store('deckPage', i); store('deckPageName', name); },
-    call: call, note: note, place: place, setLook: setLook, look: function () { return look; }, colors: COLORS, sized: sized, icons: ICONS, face: face, sample: sample, reading: reading, metricColor: metricColor, hsl: hsl, gray: GRAY, showPair: showPair,
+    call: call, note: note, place: place, setLook: setLook, look: function () { return look; }, colors: COLORS, sized: sized, icons: ICONS, face: face, sample: sample, reading: reading, metricColor: metricColor, hsl: hsl, pale: pale, gray: GRAY, showPair: showPair,
     pause: function (on) {
       paused = on;
       window.DeckWidgets.use([]);

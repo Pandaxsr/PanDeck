@@ -71,9 +71,9 @@
   }
   // Panelin düzenli yoklamasından gelir; liste yalnızca yeni bir şey varsa istenir.
   function check(n) {
-    if (!n || n === asked) return;
+    if (n === undefined || n === asked) return;
     asked = newest = n;
-    if (open || n > seen) load();
+    if (open || n > seen || !news.hidden) load(); // bilgisayardan kaldırılan da buradan kalkar
   }
   function show() { if (window.DeckIdle) window.DeckIdle.close(); open = true; shown = null; list.innerHTML = ''; box.hidden = false; box.scrollTop = 0; mark(); load(); }
   function close() { open = false; box.hidden = true; news.hidden = true; list.innerHTML = ''; }

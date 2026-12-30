@@ -2,16 +2,17 @@
 
 [← PanDeck](../README.md)
 
-Tuşların çoğunu cihazdaki **Düzenle** ekranından ekleyebilirsin. Klasör açma, sıralı işler ve çok adımlı kısayollar gibi ayarlar `config.json` ile yapılır.
+Tuşların çoğunu cihazdaki **Düzenle** ekranından ekleyebilirsin. Klasör veya dosya açma ve elle yazılan kısayollar gibi birkaç ayar `config.json` ile yapılır.
 
 - [Dosya nerede](#dosya-nerede)
 - [Sayfalar](#sayfalar)
 - [Tuş alanları](#tuş-alanları)
 - [Kısayol yazımı](#kısayol-yazımı)
+- [Ekran düzeni](#ekran-düzeni)
 - [Sıralı işler](#sıralı-işler)
 - [Basılı tutunca ikinci iş](#basılı-tutunca-ikinci-iş)
 - [OBS](#obs)
-- [Widget'lar](#widgetlar)
+- [Widget'lar](#widgetlar): [bekleme ekranı](#bekleme-ekranı), [bilgisayarın masaüstünde](#bilgisayarın-masaüstünde)
 - [Ses, güç ve bilgisayar](#ses-güç-ve-bilgisayar)
 - [Görünüm ve diğer ayarlar](#görünüm-ve-diğer-ayarlar)
 - [Micup](#micup)
@@ -28,6 +29,10 @@ Simgeye sağ tıklayıp **Ayar klasörünü aç** de. Ayarlar `%APPDATA%\DeckPan
 | `devices.json` | Eşleşmiş cihazların erişimi; **kimseyle paylaşma** |
 | `cihazlar.json` | Cihazların adı ve son görülme zamanı |
 | `liste.json` | Yapılacaklar |
+| `not.txt` | Hızlı not |
+| `masaustu.json` | Masaüstü widget'larının yeri |
+| `raf.json` | Geri sayım ve hızlı başlat |
+| `giden` | Telefona gönderilmeyi bekleyen dosyalar; PanDeck kapanınca silinir |
 | `deckpanel.log` | Günlük |
 
 Dosyayı kaydettiğinde cihazlar birkaç saniye içinde yenilenir. Yalnızca `port` değişikliği için PanDeck'i yeniden başlat. İlk açılışta exe'nin yanında bir `config.json` varsa oradaki tuşlar ve eşleşmeler içeri alınır.
@@ -58,6 +63,8 @@ Dosyayı kaydettiğinde cihazlar birkaç saniye içinde yenilenir. Yalnızca `po
 | `columns` | Yatay ekrandaki sütun sayısı; dikeyde kendiliğinden ayarlanır |
 | `auto` | Bu program öne gelince sayfa açılır; birden çok program `\|` ile ayrılır |
 | `buttons` | Tuşlar ve widget'lar |
+
+Yatay geniş ekranda sayfalar altta sekme olarak, telefonda açılır liste olarak görünür.
 
 Hesap Makinesi gibi bazı Microsoft Store uygulamaları `auto` ile bağlanamaz.
 
@@ -198,6 +205,6 @@ Kamera ve kanaldan ayrılma işlemlerine Micup'ta hazır kısayol yoktur. Micup'
 
 ## Hazır simgeler
 
-`prev`, `play`, `next`, `volume-down`, `volume-up`, `mute`, `screenshot`, `copy`, `paste`, `desktop`, `scene`, `record`, `pause`, `mic`, `globe`, `folder`, `star`, `game`, `chat`, `music`, `code`, `save`, `undo`, `redo`, `search`, `left`, `right`, `cut`, `trim-left`, `trim-right`, `transition`, `trash`, `export`, `cursor`, `move`, `brush`, `eraser`, `lasso`, `crop`, `text`, `layer`, `transform`, `deselect`.
+`prev`, `play`, `next`, `volume-down`, `volume-up`, `mute`, `screenshot`, `copy`, `paste`, `desktop`, `scene`, `record`, `pause`, `mic`, `globe`, `folder`, `star`, `game`, `chat`, `music`, `code`, `save`, `undo`, `redo`, `search`, `left`, `right`, `cut`, `trim-left`, `trim-right`, `transition`, `trash`, `export`, `cursor`, `move`, `brush`, `eraser`, `lasso`, `crop`, `text`, `layer`, `transform`, `deselect`, `mic-off`, `speaker`, `headphones`, `jog`, `lock`, `sleep`, `power`, `start`, `home`, `clock`, `cloud`, `calendar`, `list`, `timer`, `pulse`, `keyboard`, `mouse`, `photo`, `camera`, `share`, `stream`, `replay`, `eye`, `phone`, `leave`, `hand`, `plus`, `refresh`, `shuffle`, `layout`.
 
 `icon` alanına tek bir harf veya emoji de yazılabilir.

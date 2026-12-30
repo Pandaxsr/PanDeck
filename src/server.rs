@@ -177,7 +177,7 @@ fn manage(state: &State, req: &Request, what: &str) -> Reply {
         "guncelle" => done(update::install(crate::tray::quit)),
         "klasor" => done(std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_string_lossy().to_string())).ok_or("Klasör bulunamadı".to_string()).and_then(|d| apps::open(&d))),
         "ad" => done(state.pairing.held().rename(id, input["name"].as_str().unwrap_or("")).map_err(String::from)),
-        "sil" => done(state.pairing.held().forget(id).map_err(String::from)),
+        "sil" => done(state.pairing.held().forget(id).map(|_| outbox::forget(id)).map_err(String::from)),
         "yukle" => {
             let (new, view) = match config::inspect(input["file"].as_str().unwrap_or("")) { Ok(r) => r, Err(e) => return error(400, &e) };
             if input["confirm"] != true { return reply(200, view); }
@@ -262,7 +262,7 @@ fn handle(state: &Arc<State>, req: &Request) -> Reply {
             };
         }
         if let Some((kind, body)) = url.strip_prefix("/covers/").and_then(song::cover_file) { return raw(kind, body); }
-        // Bağlantıyla indirme anahtar başlığı gönderemez; adresteki tek kullanımlık anahtar yalnızca alıcı cihaza söylenir.
+        // Bağlantıyla indirme anahtar başlığı gönderemez; adresteki rastgele anahtar yalnızca alıcı cihaza söylenir.
         if let Some(key) = url.strip_prefix("/gelen/").and_then(|k| k.split('/').next()) {
             let Some((file, size, image, name)) = outbox::open(key) else { return error(404, "Dosya artık yok") };
             let (kind, name) = match image { Some(k) if req.url.ends_with("?goster") => (k, None), _ => ("application/octet-stream", Some(name)) };

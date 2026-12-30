@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn alert_holds() {
         let mut g = Guard::default();
-        let mut run = |g: &mut Guard, t: f64, n: u32, id: u64| { for _ in 0..n { g.step(Some(t), 95, id); } g.id };
+        let run = |g: &mut Guard, t: f64, n: u32, id: u64| { for _ in 0..n { g.step(Some(t), 95, id); } g.id };
         assert_eq!(run(&mut g, 99.0, HOLD - 1, 1), 0); // kısa sıçrama
         assert_eq!(run(&mut g, 94.0, 1, 1), 0);
         assert_eq!(run(&mut g, 95.0, HOLD, 2), 2);

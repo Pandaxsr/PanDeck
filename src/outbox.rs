@@ -105,6 +105,8 @@ pub fn list() -> Value {
 }
 
 pub fn remove(n: u64) { ITEMS.held().retain(|i| i.n != n); }
+/// Eşleşmesi silinen cihaza gönderilenler beklemez.
+pub fn forget(device: &str) { ITEMS.held().retain(|i| i.to != device); }
 pub fn clear() { ITEMS.held().clear(); }
 
 /// Anahtar yalnızca öğenin gönderildiği cihaza söylenir; tahmin edilemez. (dosya, boy, resim türü, kaçışlı ad)
@@ -130,6 +132,9 @@ mod tests {
         hide(n, &b);
         assert_eq!(seen(&a).len(), 2);
         hide(latest(&b), &b);
+        assert_eq!((seen(&a).len(), seen(&b).len()), (2, 0));
+        text("b icin", &b[..16]).unwrap();
+        forget(&b[..16]);
         assert_eq!((seen(&a).len(), seen(&b).len()), (2, 0));
         assert!(text(" ", "").is_err() && text("x", "a").is_err() && text("x", "../../../../../..").is_err());
         assert_eq!((escape("ş a\"\r\n.jpg").as_str(), image("a.JPG"), image("a.svg"), image("a.html")), ("%C5%9F%20a%22%0D%0A.jpg", Some("image/jpeg"), None, None));

@@ -170,7 +170,7 @@
         soon('mixer', 300);
       });
     }
-    function wash(c) { box.style.backgroundColor = c && c !== P.gray ? P.hsl(c, 38, 18) : ''; }
+    function wash(c) { box.style.backgroundColor = c && c !== P.gray ? P.hsl(c, 38, P.pale() ? 88 : 18) : ''; }
     function paint() {
       var s = song, image = s && s.image;
       put(title, s ? s.title || s.artist : 'Çalan şarkı yok');
@@ -214,6 +214,7 @@
       var n = box.children.length, i, h = Math.floor(Math.min(92, inner / Math.max(1, Math.min(n, Math.floor(inner / 62)))));
       if (vertical) {
         box.style.paddingTop = '0';
+        box.style.overflowY = '';
         for (i = 0; i < n; i++) {
           var line = box.children[i], track = line.querySelector('.track'), fill = line.querySelector('.fill');
           line.hidden = false;
@@ -224,18 +225,19 @@
         }
         return;
       }
-      h = Math.max(56, h);
+      h = Math.max(Math.min(56, inner), h);
       for (i = 0; i < n; i++) {
         box.children[i].style.height = h + 'px';
         box.children[i].hidden = false;
       }
       box.style.paddingTop = Math.max(0, Math.round((height - n * h) / 2)) + 'px';
+      box.style.overflowY = n * h > height ? '' : 'hidden'; // sığıyorsa kaydırma çubuğu çıkmaz
     }
     return {
       needs: 'mixer',
       fit: function (w, h) {
         var was = vertical;
-        vertical = w >= 245 && h >= 235;
+        vertical = w >= 245 && h >= 235 && (b.option === 'hepsi' || h > w); // tek ses geniş kutuda yatay daha rahat
         columns = Math.max(1, Math.min(5, Math.floor(w / 95)));
         if (was && !vertical) Array.prototype.forEach.call(box.children, function (line) {
           line.style.width = '';
@@ -601,10 +603,11 @@
     };
   })();
 
+  var draft = ''; // yarım kalan yazı sayfa değişince silinmesin
   MAKE.gonder = function (box) {
     var head = el('div', 'head'), came = el('button', 'clean', 'Gelenler'), text = el('textarea'), bar = el('div', 'acts'), copy = el('button', '', 'Panoya koy'), open = el('button', '', 'Bağlantıyı aç'), busy = false;
     var files = el('div', 'acts'), going = el('div', 'going'), line = el('p', 'soft'), track = el('div', 'track'), fill = el('i'), stop = el('button', '', 'Durdur'), after = el('div', 'after'), done = el('p', 'soft'), show = el('button', '', 'Klasörü aç');
-    text.maxLength = 10000; text.placeholder = 'Yaz veya yapıştır…'; text.setAttribute('aria-label', 'Gönderilecek yazı'); text.spellcheck = false;
+    text.maxLength = 10000; text.placeholder = 'Yaz veya yapıştır…'; text.setAttribute('aria-label', 'Gönderilecek yazı'); text.spellcheck = false; text.value = draft;
     function half(parent, e) { var s = el('span', 'act'); s.style.width = '50%'; s.appendChild(e); parent.appendChild(s); return s; }
     half(bar, copy); half(bar, open);
     // Seçme kutusu düğmenin üstünde görünmeden durur: eski iPad'lerde de tek dokunuşla açılır.
@@ -628,7 +631,7 @@
     [head, text, bar, files, going, after].forEach(function (e) { box.appendChild(e); });
     own(text);
     function link() { var m = text.value.match(/(^|\s)((https?:\/\/|www\.)[^\s"<>]+)/i); return m ? m[2].replace(/[.,;:!?)]+$/, '') : ''; }
-    function paint() { copy.disabled = busy || !/\S/.test(text.value); open.disabled = busy || !link(); }
+    function paint() { draft = text.value; copy.disabled = busy || !/\S/.test(text.value); open.disabled = busy || !link(); }
     function progress() {
       var s = post.state();
       files.hidden = s.busy; going.hidden = !s.busy;
